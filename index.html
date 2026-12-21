@@ -31,8 +31,14 @@
     <button id="splash-skip" class="splash-skip" type="button">Skip</button>
   </div>
 
-  <!-- Atmospheric semi-3D sculptural backdrop -->
-  <canvas id="scene-canvas" aria-hidden="true"></canvas>
+  <!-- 3D ASCII Mantis Terminal Stage Backdrop -->
+  <div id="viewport-3d" aria-hidden="true">
+    <div id="canvas-stage">
+      <canvas id="scene-canvas"></canvas>
+    </div>
+    <div class="scene-vignette"></div>
+    <div class="scene-scanlines"></div>
+  </div>
 
   <!-- Frosted glass top navigation -->
   <header class="site-header">
@@ -321,7 +327,7 @@
 
   <script src="js/splash.js?v=4"></script>
   <script src="js/team-data.js?v=4"></script>
-  <script src="js/scene3d.js?v=4"></script>
+  <script src="js/scene3d.js?v=6"></script>
   <script src="js/tilt.js?v=4"></script>
   <script src="js/app.js?v=4"></script>
 </body>
