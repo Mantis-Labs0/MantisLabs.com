@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mantis Labs Corp — mantis_render.py // Dual-Tone ASCII 3D Anatomy</title>
+  <meta
+    name="description"
+    content="Mantis Labs Corp — High-precision autonomous systems, 3D spatial web, high-frequency infrastructure, and embedded edge engineering."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Fixed 3D Perspective Stage & High-DPI ASCII Canvas -->
+  <div id="stage-3d" aria-hidden="true">
+    <div id="stage-plane">
+      <canvas id="ascii-canvas"></canvas>
+    </div>
+  </div>
+
+  <!-- CRT Scanlines & Edge Vignette -->
+  <div class="crt-scanlines" aria-hidden="true"></div>
+  <div class="crt-vignette" aria-hidden="true"></div>
+
+  <!-- Top Terminal Chrome -->
+  <header class="chrome-bar chrome-top">
+    <div class="chrome-group">
+      <span class="brand-file">
+        <span class="status-led" aria-hidden="true"></span>
+        <span>mantis_render.py</span>
+      </span>
+      <span id="specimen-readout" class="specimen-pill">00 // FULL SPECIMEN</span>
+    </div>
+
+    <div class="chrome-controls">
+      <button id="btn-palette" class="term-btn" type="button" title="Cycle ASCII palette mode">
+        <span>PALETTE:</span>
+        <strong id="val-palette">MONO→GOLD→GREEN</strong>
+      </button>
+      <button id="btn-scatter" class="term-btn" type="button" title="Toggle 3D transition scatter amplitude">
+        <span>SCATTER:</span>
+        <strong id="val-scatter">HIGH</strong>
+      </button>
+      <span id="scroll-readout" class="scroll-readout">000%</span>
+    </div>
+  </header>
+
+  <!-- Right-Side Quick-Jump Navigation Dots -->
+  <nav class="jump-rail" aria-label="Specimen anatomy sections">
+    <a class="jump-dot active" href="#hero" aria-label="00 Full Specimen">
+      <span class="dot-label">00 // SPECIMEN</span>
+      <span class="dot-node"></span>
+    </a>
+    <a class="jump-dot" href="#head" aria-label="01 Head and Optics">
+      <span class="dot-label">01 // HEAD &amp; OPTICS</span>
+      <span class="dot-node"></span>
+    </a>
+    <a class="jump-dot" href="#arms" aria-label="02 Raptorial Forelegs">
+      <span class="dot-label">02 // FORELEGS</span>
+      <span class="dot-node"></span>
+    </a>
+    <a class="jump-dot" href="#thorax" aria-label="03 Thorax and Wings">
+      <span class="dot-label">03 // THORAX &amp; WINGS</span>
+      <span class="dot-node"></span>
+    </a>
+    <a class="jump-dot" href="#abdomen" aria-label="04 Abdomen and Team">
+      <span class="dot-label">04 // ABDOMEN &amp; TEAM</span>
+      <span class="dot-node"></span>
+    </a>
+  </nav>
+
+  <!-- Scroll-Driven Anatomical Sections -->
+  <main id="anatomy-scroll">
+    <!-- 00: HERO — Full Specimen -->
+    <section id="hero" class="specimen-section" data-index="0">
+      <div class="section-inner">
+        <div class="hero-block">
+          <div class="eyebrow">ANATOMICAL TELEMETRY // BUILD v2.0</div>
+          <h1 class="hero-title">Mantis Labs Corp</h1>
+          <p class="hero-tagline">
+            Precision software, real-time signal intelligence, and spatial systems engineered with
+            the optical clarity and strike-speed discipline of an apex predator.
+          </p>
+          <div class="hero-actions">
+            <a href="#head" class="scroll-cue">[ SCROLL TO INSPECT ]</a>
+            <span id="boot-status" class="hero-meta-chip">DECODING 5 SPECIMENS...</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 01: HEAD & OPTICS — Details & Vision (Right-aligned so left head frame stays clear) -->
+    <section id="head" class="specimen-section" data-index="1">
+      <div class="section-inner align-right">
+        <article class="term-card vision-card">
+          <div class="term-card-header">
+            <span class="cmd">$ inspect --segment=01_head_optics</span>
+            <span>DETAILS &amp; VISION</span>
+          </div>
+          <h2 class="section-heading">Stereoscopic clarity under noisy conditions.</h2>
+          <p class="section-copy">
+            Like the praying mantis's compound eyes and dorsal ocelli locking onto motion in dense
+            foliage, Mantis Labs isolates high-value signal from operational clutter. We design
+            deterministic software, low-latency telemetry pipelines, and crisp human interfaces built
+            for mission-critical environments.
+          </p>
+          <div class="telemetry-grid">
+            <div class="metric-box">
+              <div class="metric-val">&lt; 0.4 ms</div>
+              <div class="metric-lbl">Signal Isolation</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-val">99.98%</div>
+              <div class="metric-lbl">Pipeline Uptime</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-val">60 FPS</div>
+              <div class="metric-lbl">Spatial Render Lock</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-val">ZERO</div>
+              <div class="metric-lbl">Runtime Bloat</div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 02: RAPTORIAL FORELEGS — What We Provide (Left-aligned so right arms frame stays clear) -->
+    <section id="arms" class="specimen-section" data-index="2">
+      <div class="section-inner align-left">
+        <article class="term-card arms-panel">
+          <div class="term-card-header">
+            <span class="cmd">$ inspect --segment=02_arms_strike</span>
+            <span>WHAT WE PROVIDE</span>
+          </div>
+          <h2 class="section-heading">Engineered to strike, lock, and deliver.</h2>
+          <p class="section-copy">
+            Four core disciplines executed end-to-end—from edge hardware signals to high-impact
+            interactive web surfaces.
+          </p>
+          <div class="cap-grid">
+            <div class="cap-item">
+              <div class="cap-idx">CAP // 01</div>
+              <h3 class="cap-title">AI &amp; Autonomous Systems</h3>
+              <p class="cap-desc">
+                Real-time computer vision, voice diagnostics, and deterministic agentic pipelines
+                tuned for production reliability.
+              </p>
+            </div>
+            <div class="cap-item">
+              <div class="cap-idx">CAP // 02</div>
+              <h3 class="cap-title">3D &amp; Spatial Web</h3>
+              <p class="cap-desc">
+                High-DPI canvas engines, interactive shaders, and GPU-accelerated UI choreography
+                with zero layout compromise.
+              </p>
+            </div>
+            <div class="cap-item">
+              <div class="cap-idx">CAP // 03</div>
+              <h3 class="cap-title">High-Frequency Infra</h3>
+              <p class="cap-desc">
+                Low-latency APIs, streaming telemetry backbones, and resilient multi-node storage
+                architected for scale.
+              </p>
+            </div>
+            <div class="cap-item">
+              <div class="cap-idx">CAP // 04</div>
+              <h3 class="cap-title">Embedded &amp; Edge Firmware</h3>
+              <p class="cap-desc">
+                DSP audio processing, board-level ENTC logic, and tight hardware-to-cloud sensor
+                bridging.
+              </p>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 03: THORAX & WINGS — Featured Projects (Split cards flanking center wings) -->
+    <section id="thorax" class="specimen-section" data-index="3">
+      <div class="section-inner">
+        <div class="thorax-layout">
+          <div class="project-stack">
+            <article class="project-card">
+              <div class="project-top">
+                <h3 class="project-name">PulseDesk</h3>
+                <span class="project-tag">FLAGSHIP</span>
+              </div>
+              <p class="project-summary">
+                Real-time voice &amp; workload diagnostics platform that surfaces live acoustic cues,
+                team throughput bottlenecks, and operator fatigue telemetry.
+              </p>
+              <div class="project-meta">DSP · STREAMING TELEMETRY · FULL-STACK</div>
+            </article>
+
+            <article class="project-card">
+              <div class="project-top">
+                <h3 class="project-name">Project CHITIN</h3>
+                <span class="project-tag">INFRA</span>
+              </div>
+              <p class="project-summary">
+                Hardened edge-to-cloud execution shell with cryptographic state verification and
+                sub-millisecond failover routing.
+              </p>
+              <div class="project-meta">ZERO-TRUST · MESH ROUTING · EDGE</div>
+            </article>
+          </div>
+
+          <div class="thorax-spacer" aria-hidden="true"></div>
+
+          <div class="project-stack">
+            <article class="project-card">
+              <div class="project-top">
+                <h3 class="project-name">Optical Track v4</h3>
+                <span class="project-tag">VISION</span>
+              </div>
+              <p class="project-summary">
+                Multi-target optical tracking and motion-vector extraction kernel built for
+                constrained edge optics and high-frame-rate feeds.
+              </p>
+              <div class="project-meta">COMPUTER VISION · 120HZ TRACKING</div>
+            </article>
+
+            <article class="project-card">
+              <div class="project-top">
+                <h3 class="project-name">SwarmLink OS</h3>
+                <span class="project-tag">EMBEDDED</span>
+              </div>
+              <p class="project-summary">
+                Deterministic node orchestration layer synchronizing distributed sensor boards over
+                low-overhead telemetry buses.
+              </p>
+              <div class="project-meta">RTOS · BOARD LOGIC · SIGNAL BUS</div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04: ABDOMEN & TELEMETRY — Core Team & Contact -->
+    <section id="abdomen" class="specimen-section" data-index="4">
+      <div class="section-inner">
+        <div class="abdomen-grid">
+          <article class="term-card">
+            <div class="term-card-header">
+              <span class="cmd">$ inspect --segment=04_abdomen_tail --roster</span>
+              <span>CORE TEAM</span>
+            </div>
+            <h2 class="section-heading">Operators behind the exoskeleton.</h2>
+            <p class="section-copy">
+              A multidisciplinary founding unit spanning full-stack software, ENTC hardware/DSP, and
+              visual systems.
+            </p>
+            <div class="team-list">
+              <div class="team-node">
+                <div class="team-head">
+                  <span class="team-name">Raam</span>
+                  <span class="team-badge">CO-FOUNDER</span>
+                </div>
+                <div class="team-role">Full-Stack &amp; Product Engineering</div>
+                <p class="team-bio">
+                  Cross-platform architecture, AI/CV pipelines, and end-to-end systems shipping.
+                </p>
+              </div>
+
+              <div class="team-node">
+                <div class="team-head">
+                  <span class="team-name">Tanmay</span>
+                  <span class="team-badge">CO-FOUNDER</span>
+                </div>
+                <div class="team-role">Full-Stack &amp; Backend Infra</div>
+                <p class="team-bio">
+                  Scalable web platforms, high-throughput APIs, and production deployment pipelines.
+                </p>
+              </div>
+
+              <div class="team-node">
+                <div class="team-head">
+                  <span class="team-name">Neil</span>
+                  <span class="team-badge">CO-FOUNDER</span>
+                </div>
+                <div class="team-role">ENTC · Digital Audio &amp; Signals</div>
+                <p class="team-bio">
+                  Real-time DSP, audio diagnostics, and embedded hardware-software integration.
+                </p>
+              </div>
+
+              <div class="team-node">
+                <div class="team-head">
+                  <span class="team-name">Parshwa</span>
+                  <span class="team-badge">CO-FOUNDER</span>
+                </div>
+                <div class="team-role">Graphic Design &amp; UI/UX Systems</div>
+                <p class="team-bio">
+                  Brand architecture, typography precision, and high-clarity interactive flows.
+                </p>
+              </div>
+
+              <div class="team-node open-slot">
+                <div class="team-head">
+                  <span class="team-name">Calibration &amp; QA Lead</span>
+                  <span class="team-badge">OPEN SLOT</span>
+                </div>
+                <div class="team-role">ENTC / Hardware Verification</div>
+                <p class="team-bio">
+                  Board-level calibration, signal tolerance testing, and automated QA harnesses.
+                </p>
+              </div>
+
+              <div class="team-node open-slot">
+                <div class="team-head">
+                  <span class="team-name">Compliance &amp; Docs Lead</span>
+                  <span class="team-badge">OPEN SLOT</span>
+                </div>
+                <div class="team-role">Specs, Security &amp; Rollout</div>
+                <p class="team-bio">
+                  Technical architecture docs, compliance audits, and enterprise onboarding specs.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article class="term-card">
+            <div class="term-card-header">
+              <span class="cmd">$ ./dispatch_inquiry.sh</span>
+              <span>SECURE CHANNEL</span>
+            </div>
+            <h2 class="section-heading">Initiate transmission.</h2>
+            <p class="section-copy">
+              Send a brief for custom engineering, PulseDesk pilots, or hardware-software builds.
+            </p>
+            <form id="terminal-contact-form" class="term-form">
+              <div class="field-group">
+                <label class="field-label" for="contact-name">OPERATOR_NAME</label>
+                <input
+                  id="contact-name"
+                  name="name"
+                  class="field-input"
+                  type="text"
+                  placeholder="e.g. Alex Vance"
+                  required
+                />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="contact-email">RETURN_ADDRESS</label>
+                <input
+                  id="contact-email"
+                  name="email"
+                  class="field-input"
+                  type="email"
+                  placeholder="alex@company.com"
+                  required
+                />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="contact-scope">MISSION_SCOPE</label>
+                <select id="contact-scope" name="scope" class="field-select">
+                  <option value="AI & Autonomous Systems">AI &amp; Autonomous Systems</option>
+                  <option value="3D / Spatial Web">3D / Spatial Web</option>
+                  <option value="High-Frequency Infra">High-Frequency Infra</option>
+                  <option value="Embedded / Edge Firmware">Embedded &amp; Edge Firmware</option>
+                  <option value="PulseDesk Demo">PulseDesk Pilot / Demo</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="contact-brief">PAYLOAD_BRIEF</label>
+                <textarea
+                  id="contact-brief"
+                  name="brief"
+                  class="field-textarea"
+                  placeholder="Describe timeline, constraints, and target system..."
+                  required
+                ></textarea>
+              </div>
+
+              <button class="submit-btn" type="submit">[ TRANSMIT PAYLOAD ]</button>
+              <div id="terminal-output" class="terminal-output" role="status" aria-live="polite"></div>
+            </form>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Terminal Chrome -->
+  <footer class="chrome-bar chrome-bottom">
+    <div class="chrome-group">
+      <span id="grid-readout">LN -- · COL --</span>
+      <span class="sep hide-sm">|</span>
+      <span id="particle-readout" class="hide-sm">---- GLYPHS</span>
+    </div>
+    <div class="chrome-group">
+      <span id="fps-readout" class="fps-readout">-- FPS</span>
+      <span class="sep">|</span>
+      <span class="branch-tag">[main]</span>
+    </div>
+  </footer>
+
+  <!-- Bundled Image Data URIs + Engine + UI Controller -->
+  <script src="js/images-data.js"></script>
+  <script src="js/ascii-engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

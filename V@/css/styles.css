@@ -1,0 +1,925 @@
+/* ==========================================================================
+   Mantis Labs Corp — Dual-Tone High-Res ASCII 3D Anatomy Stylesheet
+   Bold Command Typography · Specimen-Preserving Layout · Borderless Blending
+   ========================================================================== */
+
+:root {
+  --bg-void: #0a0c0a;
+  --border-subtle: rgba(141, 148, 141, 0.16);
+  --border-green-soft: rgba(57, 255, 20, 0.24);
+  --border-green-bright: rgba(181, 255, 128, 0.52);
+
+  --green-deep: #2e322e;
+  --green-mid: #9ca39c;
+  --green-neon: #d8e0d8;
+  --green-peak: #f4f8f4;
+  --accent-tint: rgba(42, 46, 42, 0.34);
+  --accent-glow: rgba(220, 228, 220, 0.30);
+
+  --grey-deep: #181b18;
+  --grey-mid: #4b524b;
+  --grey-light: #8d948d;
+
+  --text-primary: #ffffff;
+  --text-secondary: #e2e8e2;
+  --text-muted: #a6b0a6;
+
+  --halo-strong: 0 2px 12px rgba(0, 0, 0, 0.98), 0 0 30px rgba(6, 8, 6, 0.95);
+  --halo-soft: 0 2px 10px rgba(0, 0, 0, 0.96), 0 0 20px rgba(6, 8, 6, 0.88);
+
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  --chrome-top-h: 48px;
+  --chrome-bottom-h: 36px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  background-color: var(--bg-void);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  background-color: var(--bg-void);
+  color: var(--text-primary);
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* ---------- 3D Perspective Stage & Fixed High-DPI Canvas ---------- */
+
+#stage-3d {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  perspective: 1100px;
+  perspective-origin: 50% 50%;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--bg-void);
+}
+
+#stage-plane {
+  position: absolute;
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  transform-style: preserve-3d;
+  will-change: transform;
+  contain: strict;
+}
+
+#ascii-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: translateZ(0);
+}
+
+/* ---------- CRT Scanlines & Vignette ---------- */
+
+.crt-scanlines {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0) 0px,
+    rgba(255, 255, 255, 0) 2px,
+    rgba(0, 0, 0, 0.16) 3px,
+    rgba(0, 0, 0, 0.16) 4px
+  );
+  opacity: 0.38;
+}
+
+.crt-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(10, 12, 10, 0) 56%,
+    rgba(6, 8, 6, 0.48) 88%,
+    rgba(4, 6, 4, 0.84) 100%
+  );
+}
+
+/* ---------- Terminal Chrome Bars ---------- */
+
+.chrome-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 22px;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 600;
+  background: linear-gradient(180deg, rgba(10, 12, 10, 0.78) 0%, rgba(10, 12, 10, 0.44) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.chrome-top {
+  top: 0;
+  height: var(--chrome-top-h);
+  border-bottom: 1px solid rgba(141, 148, 141, 0.12);
+}
+
+.chrome-bottom {
+  bottom: 0;
+  height: var(--chrome-bottom-h);
+  border-top: 1px solid rgba(141, 148, 141, 0.12);
+  color: var(--text-muted);
+  font-size: 11.5px;
+}
+
+.chrome-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.brand-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-primary);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.status-led {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--green-neon);
+  box-shadow: 0 0 10px var(--green-neon);
+  animation: pulse-led 2.4s ease-in-out infinite;
+}
+
+@keyframes pulse-led {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(0.88); }
+}
+
+.specimen-pill {
+  padding: 3px 9px;
+  border-radius: 4px;
+  background: var(--accent-tint);
+  color: var(--green-peak);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chrome-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.term-btn {
+  appearance: none;
+  background: rgba(24, 27, 24, 0.55);
+  border: 1px solid rgba(141, 148, 141, 0.18);
+  border-radius: 4px;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 5px 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
+  white-space: nowrap;
+}
+
+.term-btn:hover {
+  border-color: var(--green-mid);
+  color: var(--text-primary);
+}
+
+.term-btn strong {
+  color: var(--green-neon);
+  font-weight: 700;
+}
+
+.scroll-readout {
+  min-width: 72px;
+  text-align: right;
+  color: var(--green-peak);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.branch-tag {
+  color: var(--green-mid);
+  font-weight: 700;
+}
+
+.fps-readout {
+  color: var(--green-peak);
+  font-weight: 700;
+}
+
+.sep {
+  color: rgba(141, 148, 141, 0.34);
+}
+
+/* ---------- Right-Side Quick-Jump Dots ---------- */
+
+.jump-rail {
+  position: fixed;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.jump-dot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.jump-dot .dot-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+  background: rgba(10, 12, 10, 0.78);
+  padding: 4px 9px;
+  border-radius: 3px;
+  opacity: 0;
+  transform: translateX(6px);
+  pointer-events: none;
+  transition: opacity 160ms ease, transform 160ms ease;
+  white-space: nowrap;
+}
+
+.jump-dot:hover .dot-label,
+.jump-dot.active .dot-label {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.jump-dot.active .dot-label {
+  color: var(--green-peak);
+}
+
+.jump-dot .dot-node {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.5px solid var(--grey-light);
+  background: rgba(10, 12, 10, 0.85);
+  transition: transform 180ms ease, border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.jump-dot:hover .dot-node {
+  border-color: var(--green-mid);
+  transform: scale(1.2);
+}
+
+.jump-dot.active .dot-node {
+  background: var(--green-neon);
+  border-color: var(--green-peak);
+  box-shadow: 0 0 12px var(--green-neon);
+  transform: scale(1.25);
+}
+
+/* ---------- Scroll Content Sections ---------- */
+
+main#anatomy-scroll {
+  position: relative;
+  z-index: 10;
+  padding-top: var(--chrome-top-h);
+  padding-bottom: var(--chrome-bottom-h);
+}
+
+.specimen-section {
+  min-height: 118vh;
+  display: flex;
+  align-items: center;
+  padding: 84px clamp(20px, 3vw, 48px);
+  padding-right: clamp(24px, 5vw, 76px);
+  position: relative;
+  contain: layout style;
+}
+
+.section-inner {
+  width: 100%;
+  max-width: 1760px;
+  margin: 0 auto;
+}
+
+/* Alignment helpers matching image composition so the mantis remains unobstructed */
+.align-right {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.align-left {
+  display: flex;
+  justify-content: flex-start;
+}
+
+/* ---------- 00: HERO (Bottom-left pocket leaves full mantis silhouette open) ---------- */
+
+#hero {
+  min-height: 104vh;
+  align-items: flex-end;
+  padding-bottom: 72px;
+}
+
+.hero-block {
+  max-width: 660px;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
+  padding: clamp(16px, 2.6vw, 28px);
+  background: radial-gradient(
+    ellipse at 20% 68%,
+    rgba(10, 12, 10, 0.58) 0%,
+    rgba(10, 12, 10, 0.24) 60%,
+    rgba(10, 12, 10, 0) 100%
+  );
+}
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--green-neon);
+  text-shadow: var(--halo-soft);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.eyebrow::before {
+  content: ">";
+  color: var(--green-peak);
+}
+
+.hero-title {
+  font-family: var(--font-sans);
+  font-size: clamp(3.3rem, 7.2vw, 6rem);
+  font-weight: 900;
+  line-height: 0.94;
+  letter-spacing: -0.038em;
+  color: #ffffff;
+  text-shadow: var(--halo-strong);
+  margin-bottom: 18px;
+}
+
+.hero-tagline {
+  font-size: clamp(1.12rem, 1.55vw, 1.36rem);
+  font-weight: 600;
+  line-height: 1.52;
+  color: var(--text-secondary);
+  text-shadow: var(--halo-soft);
+  max-width: 48ch;
+  margin-bottom: 26px;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.scroll-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--green-peak);
+  text-decoration: none;
+  padding: 12px 18px;
+  border: none;
+  border-radius: 4px;
+  background: var(--accent-tint);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  transition: transform 180ms ease, background-color 180ms ease, color 180ms ease;
+}
+
+.scroll-cue:hover {
+  background: var(--accent-glow);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.hero-meta-chip {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-shadow: var(--halo-soft);
+  letter-spacing: 0.05em;
+}
+
+/* ---------- Seamless Borderless Terminal Cards ---------- */
+
+.term-card {
+  position: relative;
+  border: none;
+  box-shadow: none;
+  border-radius: 12px;
+  padding: clamp(20px, 2.6vw, 30px);
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(10, 12, 10, 0.68) 0%,
+    rgba(10, 12, 10, 0.36) 68%,
+    rgba(10, 12, 10, 0) 100%
+  );
+}
+
+.term-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+  border-bottom: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-shadow: var(--halo-soft);
+}
+
+.term-card-header .cmd {
+  color: var(--green-neon);
+  font-weight: 700;
+}
+
+.section-heading {
+  font-size: clamp(2.1rem, 3.5vw, 3.05rem);
+  font-weight: 800;
+  letter-spacing: -0.028em;
+  line-height: 1.08;
+  margin-bottom: 16px;
+  color: #ffffff;
+  text-shadow: var(--halo-strong);
+}
+
+.section-copy {
+  font-size: clamp(1.02rem, 1.25vw, 1.16rem);
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  text-shadow: var(--halo-soft);
+  margin-bottom: 24px;
+}
+
+/* ---------- 01: HEAD & OPTICS (Compact right pocket, keeps left head & eyes clear) ---------- */
+
+.vision-card {
+  width: min(540px, 46vw);
+}
+
+.telemetry-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.metric-box {
+  background: rgba(10, 12, 10, 0.28);
+  border: none;
+  border-radius: 6px;
+  padding: 12px 14px;
+}
+
+.metric-val {
+  font-family: var(--font-mono);
+  font-size: clamp(1.55rem, 2.2vw, 1.95rem);
+  font-weight: 800;
+  color: var(--green-neon);
+  text-shadow: 0 0 18px var(--accent-glow), var(--halo-soft);
+  margin-bottom: 4px;
+}
+
+.metric-lbl {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-shadow: var(--halo-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+/* ---------- 02: RAPTORIAL FORELEGS (Left pocket, keeps right spiked claws unobstructed) ---------- */
+
+.arms-panel {
+  width: min(560px, 46vw);
+}
+
+.cap-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.cap-item {
+  background: rgba(10, 12, 10, 0.28);
+  border: none;
+  border-radius: 8px;
+  padding: 14px 16px;
+  transition: background-color 180ms ease, transform 180ms ease;
+}
+
+.cap-item:hover {
+  background: var(--accent-tint);
+  transform: translateY(-2px);
+}
+
+.cap-idx {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--green-neon);
+  text-shadow: var(--halo-soft);
+  margin-bottom: 6px;
+}
+
+.cap-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: var(--halo-soft);
+  margin-bottom: 8px;
+}
+
+.cap-desc {
+  font-size: 0.94rem;
+  font-weight: 500;
+  line-height: 1.52;
+  color: var(--text-secondary);
+  text-shadow: var(--halo-soft);
+}
+
+/* ---------- 03: THORAX & WINGS (Pushed to outer edges, large readable typography, wide center for mantis) ---------- */
+
+#thorax .section-inner {
+  max-width: none;
+}
+
+.thorax-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 440px) 1fr minmax(0, 440px);
+  gap: 32px;
+  align-items: center;
+}
+
+.thorax-spacer {
+  min-height: 400px;
+}
+
+.project-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.project-card {
+  border: none;
+  box-shadow: none;
+  border-radius: 10px;
+  padding: 22px 24px;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(10, 12, 10, 0.80) 0%,
+    rgba(10, 12, 10, 0.48) 70%,
+    rgba(10, 12, 10, 0) 100%
+  );
+  transition: background-color 180ms ease, transform 180ms ease;
+}
+
+.project-card:hover {
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    var(--accent-tint) 0%,
+    rgba(10, 12, 10, 0.56) 76%,
+    rgba(10, 12, 10, 0) 100%
+  );
+  transform: translateY(-2px);
+}
+
+.project-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.project-name {
+  font-family: var(--font-mono);
+  font-size: clamp(1.5rem, 2.1vw, 1.95rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+  text-shadow: var(--halo-strong);
+}
+
+.project-tag {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 4px 10px;
+  border-radius: 3px;
+  background: var(--accent-tint);
+  border: none;
+  color: var(--green-peak);
+}
+
+.project-summary {
+  font-size: clamp(1.04rem, 1.28vw, 1.2rem);
+  font-weight: 600;
+  line-height: 1.56;
+  color: #edf3ed;
+  text-shadow: var(--halo-strong);
+  margin-bottom: 14px;
+}
+
+.project-meta {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--green-neon);
+  text-shadow: var(--halo-strong);
+}
+
+/* ---------- 04: ABDOMEN & TEAM (Extra upper breathing room for glowing ember abdomen) ---------- */
+
+#abdomen {
+  align-items: flex-end;
+  padding-top: 22vh;
+  padding-bottom: 84px;
+}
+
+.abdomen-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 24px;
+  align-items: start;
+}
+
+.team-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.team-node {
+  background: rgba(10, 12, 10, 0.28);
+  border: none;
+  border-radius: 8px;
+  padding: 14px;
+}
+
+.team-node.open-slot {
+  background: rgba(10, 12, 10, 0.18);
+}
+
+.team-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.team-name {
+  font-weight: 800;
+  font-size: 1.12rem;
+  color: #ffffff;
+  text-shadow: var(--halo-soft);
+}
+
+.team-badge {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 7px;
+  border-radius: 3px;
+  border: none;
+  color: var(--green-peak);
+  background: var(--accent-tint);
+}
+
+.open-slot .team-badge {
+  color: var(--grey-light);
+  background: rgba(24, 27, 24, 0.52);
+}
+
+.team-role {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--green-mid);
+  text-shadow: var(--halo-soft);
+  margin-bottom: 6px;
+}
+
+.team-bio {
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  text-shadow: var(--halo-soft);
+}
+
+/* ---------- Terminal Contact Form ---------- */
+
+.term-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--green-peak);
+  text-shadow: var(--halo-soft);
+  letter-spacing: 0.04em;
+}
+
+.field-input,
+.field-textarea,
+.field-select {
+  width: 100%;
+  background: rgba(10, 12, 10, 0.56);
+  border: none;
+  border-bottom: 1.5px solid rgba(141, 148, 141, 0.26);
+  border-radius: 4px;
+  padding: 11px 12px;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  outline: none;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.field-input:focus,
+.field-textarea:focus,
+.field-select:focus {
+  background: rgba(12, 18, 12, 0.72);
+  border-bottom-color: var(--green-neon);
+}
+
+.field-textarea {
+  min-height: 84px;
+  resize: vertical;
+}
+
+.submit-btn {
+  appearance: none;
+  border: none;
+  background: var(--accent-tint);
+  color: var(--green-peak);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  padding: 13px 18px;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.submit-btn:hover {
+  background: var(--accent-glow);
+  color: #ffffff;
+}
+
+.terminal-output {
+  display: none;
+  margin-top: 8px;
+  padding: 12px;
+  border-radius: 6px;
+  border: none;
+  background: rgba(10, 18, 11, 0.72);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.55;
+  color: var(--green-peak);
+  white-space: pre-wrap;
+}
+
+.terminal-output.visible {
+  display: block;
+}
+
+/* ---------- Responsive Breakpoints ---------- */
+
+@media (max-width: 1100px) {
+  .vision-card,
+  .arms-panel {
+    width: min(560px, 100%);
+  }
+
+  .thorax-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .thorax-spacer {
+    display: none;
+  }
+
+  .abdomen-grid {
+    grid-template-columns: 1fr;
+  }
+
+  #abdomen {
+    padding-top: 12vh;
+  }
+}
+
+@media (max-width: 768px) {
+  .chrome-bar {
+    padding: 0 12px;
+    font-size: 11.5px;
+  }
+
+  .specimen-pill,
+  .hide-sm {
+    display: none;
+  }
+
+  .jump-rail {
+    right: 8px;
+    gap: 10px;
+  }
+
+  .jump-dot .dot-label {
+    display: none;
+  }
+
+  .specimen-section {
+    padding: 72px 16px;
+  }
+
+  .cap-grid,
+  .team-list,
+  .telemetry-grid {
+    grid-template-columns: 1fr;
+  }
+}
