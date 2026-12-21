@@ -1,0 +1,56 @@
+/* Mantis Labs Corp — Semi-3D Glass Depth & Lighting Styles (v3) */
+
+#scene-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  pointer-events: auto;
+}
+
+main {
+  position: relative;
+  z-index: 2;
+  pointer-events: none;
+}
+
+main a,
+main button,
+main input,
+main select,
+main textarea,
+main .card,
+main .glass-panel,
+main .timeline-item {
+  pointer-events: auto;
+}
+
+/* CSS 3D Tilt Layer System */
+.depth-enabled .layer-wrap {
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color var(--transition-fast),
+              box-shadow var(--transition-med);
+}
+
+.depth-enabled .layer-z-xs { transform: translateZ(8px); }
+.depth-enabled .layer-z-sm { transform: translateZ(14px); }
+.depth-enabled .layer-z-md { transform: translateZ(22px); }
+.depth-enabled .layer-z-lg { transform: translateZ(32px); }
+
+/* Disabled state when user toggles 3D off */
+body:not(.depth-enabled) .layer-wrap {
+  transform: none !important;
+}
+
+body:not(.depth-enabled) #scene-canvas {
+  opacity: 0.25;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .depth-enabled .layer-wrap {
+    transform: none !important;
+  }
+}

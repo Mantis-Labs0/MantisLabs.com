@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mantis Labs Corp — Official Site</title>
+  <link rel="icon" type="image/png" href="assets/mantis-mark.png?v=5" />
+  <link rel="stylesheet" href="css/tokens.css?v=5" />
+  <link rel="stylesheet" href="css/layout.css?v=5" />
+  <link rel="stylesheet" href="css/semi3d.css?v=5" />
+  <link rel="stylesheet" href="css/splash.css?v=5" />
+</head>
+<body class="depth-enabled is-booting">
+  <!-- Official Logo Boot Splash Screen -->
+  <div id="splash-screen" class="splash-screen" role="dialog" aria-label="Loading Mantis Labs Corp" aria-hidden="false">
+    <div class="splash-inner">
+      <div class="splash-glow" aria-hidden="true"></div>
+      <div class="splash-logo-wrap">
+        <img class="splash-logo" src="assets/mantis-logo.png?v=4" width="290" alt="Mantis Labs Corp official logo" />
+      </div>
+      <div class="splash-boot">
+        <div class="splash-track">
+          <div id="splash-bar" class="splash-bar"></div>
+        </div>
+        <div class="splash-meta">
+          <span id="splash-status">INITIALIZING CORE</span>
+          <span id="splash-pct">0%</span>
+        </div>
+      </div>
+    </div>
+    <button id="splash-skip" class="splash-skip" type="button">Skip</button>
+  </div>
+
+  <!-- Atmospheric semi-3D sculptural backdrop -->
+  <canvas id="scene-canvas" aria-hidden="true"></canvas>
+
+  <!-- Frosted glass top navigation -->
+  <header class="site-header">
+    <a class="brand" href="#hero" aria-label="Mantis Labs Corp Home">
+      <img class="brand-logo" src="assets/mantis-mark.png?v=4" width="24" height="24" style="width:24px;height:24px;object-fit:contain;" alt="Mantis Labs monogram" />
+      <span class="brand-text">MANTIS LABS <span class="brand-muted">CORP</span></span>
+    </a>
+
+    <nav class="site-nav" aria-label="Primary">
+      <a href="#mission">Mission</a>
+      <a href="#capabilities">Capabilities</a>
+      <a href="#growth">Growth Loop</a>
+      <a href="#team">Tech Stats</a>
+      <a href="#contact">Contact</a>
+    </nav>
+
+    <div class="header-controls">
+      <button id="toggle-depth" class="ctrl-btn" type="button" aria-pressed="true">
+        3D: ON
+      </button>
+      <button id="toggle-wireframe" class="ctrl-btn" type="button" aria-pressed="false">
+        Grid: OFF
+      </button>
+      <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-nav">
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Responsive Mobile Navigation Drawer -->
+  <nav id="mobile-nav" class="mobile-nav" hidden aria-label="Mobile Navigation">
+    <a href="#mission">Mission</a>
+    <a href="#capabilities">Capabilities</a>
+    <a href="#growth">Growth Loop</a>
+    <a href="#team">Tech Stats</a>
+    <a href="#contact">Contact</a>
+    <div class="mobile-nav-controls">
+      <button id="toggle-depth-mobile" class="ctrl-btn" type="button" aria-pressed="true">3D: ON</button>
+      <button id="toggle-wireframe-mobile" class="ctrl-btn" type="button" aria-pressed="false">Grid: OFF</button>
+    </div>
+  </nav>
+
+  <main>
+    <!-- HERO: Centered Chrome Title + Frosted Glass Centerpiece -->
+    <section id="hero" class="section hero-section">
+      <div class="container hero-center">
+        <div class="pill-badge">
+          <span class="pill-dot" aria-hidden="true"></span>
+          <span>Mantis Labs Corp · Official Site</span>
+        </div>
+
+        <h1 class="hero-title chrome-text">Built to stand out.</h1>
+
+        <div class="hero-glass-card layer-wrap" data-tilt data-tilt-max="5">
+          <h2 class="hero-card-title layer-z-md">Online identities, engineered.</h2>
+          <p class="hero-lead layer-z-sm">
+            We help any business launch its digital presence — websites, apps, and custom services —
+            and share our real-world experience so small businesses grow faster.
+          </p>
+          <div class="hero-actions layer-z-sm">
+            <a href="#team" class="btn btn-primary">Explore Tech Stats</a>
+            <a href="#mission" class="btn btn-ghost">Our Mission</a>
+          </div>
+        </div>
+
+        <div class="hero-socials" aria-label="Quick navigation shortcuts">
+          <a class="icon-chip" href="#mission">01 Mission</a>
+          <a class="icon-chip" href="#capabilities">02 Build</a>
+          <a class="icon-chip" href="#growth">03 Growth</a>
+          <a class="icon-chip" href="#team">04 Team</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- MISSION: Two-pillar highlighted goal -->
+    <section id="mission" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="pill-badge">
+            <span class="pill-dot" aria-hidden="true"></span>
+            <span>Highlighted Goal</span>
+          </div>
+          <h2 class="chrome-text">Two stages, one loop.</h2>
+          <p class="section-sub">
+            Every build strengthens the next — helping businesses stand out online while turning our lessons into growth tools for smaller teams.
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <article class="card layer-wrap" data-tilt data-tilt-max="6">
+            <span class="card-index layer-z-sm">STAGE 01</span>
+            <h3 class="layer-z-md">Create Your Online Identity</h3>
+            <p class="layer-z-sm">
+              End-to-end engineering for businesses establishing their footprint online:
+              responsive websites, cross-platform apps, and tailored backend services.
+            </p>
+            <ul class="bare-list layer-z-xs">
+              <li>Web platforms &amp; marketing sites</li>
+              <li>Mobile &amp; desktop applications</li>
+              <li>Custom B2B digital services</li>
+            </ul>
+          </article>
+
+          <article class="card layer-wrap" data-tilt data-tilt-max="6">
+            <span class="card-index layer-z-sm">STAGE 02</span>
+            <h3 class="layer-z-md">Grow From Real Experience</h3>
+            <p class="layer-z-sm">
+              Every commercial system we build teaches us what actually works.
+              We package those lessons into accessible tooling and guidance so small businesses can scale faster.
+            </p>
+            <ul class="bare-list layer-z-xs">
+              <li>Battle-tested architecture patterns</li>
+              <li>Affordable MVP-to-launch roadmaps</li>
+              <li>Hands-on technical partnership</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- CAPABILITIES: Core offerings -->
+    <section id="capabilities" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="pill-badge">
+            <span class="pill-dot" aria-hidden="true"></span>
+            <span>Capabilities</span>
+          </div>
+          <h2 class="chrome-text">What we build.</h2>
+          <p class="section-sub">
+            Focused across web, cross-platform apps, and custom digital systems tailored to real business needs.
+          </p>
+        </div>
+
+        <div id="capabilities-grid" class="grid-3">
+          <!-- Populated by js/app.js from js/team-data.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- GROWTH LOOP: Balanced 3-column horizontal step grid -->
+    <section id="growth" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="pill-badge">
+            <span class="pill-dot" aria-hidden="true"></span>
+            <span>Experience → Impact</span>
+          </div>
+          <h2 class="chrome-text">Fueling the next business.</h2>
+          <p class="section-sub">
+            How our active commercial builds translate into sharper, leaner launches for small businesses.
+          </p>
+        </div>
+
+        <div class="timeline">
+          <article class="timeline-item layer-wrap" data-tilt data-tilt-max="6">
+            <span class="step-num layer-z-sm">STEP 01</span>
+            <h3 class="layer-z-md">Ship Real Systems</h3>
+            <p class="layer-z-sm">
+              Commercial projects like <strong>PulseDesk</strong> sharpen our full-stack,
+              audio/signal integration, and B2B workflow engineering.
+            </p>
+          </article>
+          <article class="timeline-item layer-wrap" data-tilt data-tilt-max="6">
+            <span class="step-num layer-z-sm">STEP 02</span>
+            <h3 class="layer-z-md">Extract Repeatable Playbooks</h3>
+            <p class="layer-z-sm">
+              Reusable UI primitives, reliable APIs, and lean deployment setups reduce cost
+              and turnaround time for every client that follows.
+            </p>
+          </article>
+          <article class="timeline-item layer-wrap" data-tilt data-tilt-max="6">
+            <span class="step-num layer-z-sm">STEP 03</span>
+            <h3 class="layer-z-md">Lift Small Businesses</h3>
+            <p class="layer-z-sm">
+              Small teams get enterprise-grade online identities without enterprise bloat,
+              letting them compete and grow on Day 1.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- TEAM TECH STATS: Centered header + filter pills + equal-height roster -->
+    <section id="team" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="pill-badge">
+            <span class="pill-dot" aria-hidden="true"></span>
+            <span>Member Tech Stats</span>
+          </div>
+          <h2 class="chrome-text">The team behind the build.</h2>
+          <p class="section-sub">
+            Baseline placeholder stats for review — edit values in <code>js/team-data.js</code>.
+            Select any member to inspect their radar profile.
+          </p>
+          <div class="filter-bar" role="tablist" aria-label="Filter team by discipline">
+            <button class="filter-btn active" type="button" data-filter="all">All (6)</button>
+            <button class="filter-btn" type="button" data-filter="fullstack">Full-Stack</button>
+            <button class="filter-btn" type="button" data-filter="entc">ENTC &amp; Hardware</button>
+            <button class="filter-btn" type="button" data-filter="design">Design &amp; Planning</button>
+          </div>
+        </div>
+
+        <div id="team-grid" class="grid-3">
+          <!-- Populated by js/app.js from js/team-data.js -->
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT: Frosted glass intake card -->
+    <section id="contact" class="section">
+      <div class="container">
+        <div class="contact-box card">
+          <div class="section-head">
+            <div class="pill-badge">
+              <span class="pill-dot" aria-hidden="true"></span>
+              <span>Start a Project</span>
+            </div>
+            <h2 class="chrome-text">Build with Mantis Labs.</h2>
+            <p class="section-sub">Tell us about your website, app, or custom service idea.</p>
+          </div>
+
+          <form id="contact-form" class="contact-form" novalidate>
+            <label class="field">
+              <span>Business / Name</span>
+              <input type="text" name="name" placeholder="Your name or business" required />
+            </label>
+            <label class="field">
+              <span>Email</span>
+              <input type="email" name="email" placeholder="you@business.com" required />
+            </label>
+            <label class="field field-full">
+              <span>What do you need help with?</span>
+              <select name="service">
+                <option value="website">Website / Online Identity</option>
+                <option value="app">Mobile or Desktop App</option>
+                <option value="service">Custom Digital Service / B2B System</option>
+                <option value="growth">Small Business Growth Consultation</option>
+              </select>
+            </label>
+            <label class="field field-full">
+              <span>Brief</span>
+              <textarea name="message" rows="3" placeholder="Tell us about your goal..." required></textarea>
+            </label>
+            <div class="field-full form-actions">
+              <button type="submit" class="btn btn-primary">Send Brief</button>
+              <span id="form-status" class="form-status" role="status" aria-live="polite"></span>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-watermark" aria-hidden="true">MANTIS LABS</div>
+    <div class="container footer-inner">
+      <span>© 2026 Mantis Labs Corp</span>
+      <span class="footer-sep">•</span>
+      <span>Pune, India</span>
+      <span class="footer-sep">•</span>
+      <span>Online Identities &amp; Small Business Growth</span>
+    </div>
+  </footer>
+
+  <!-- Member Tech Stats Detail Modal -->
+  <div id="member-modal" class="modal" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modal-name">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-panel card">
+      <button class="modal-close" type="button" data-close-modal aria-label="Close member details">×</button>
+      <p id="modal-discipline" class="card-index"></p>
+      <h3 id="modal-name"></h3>
+      <p id="modal-role" class="section-sub"></p>
+
+      <div class="modal-body">
+        <div class="radar-wrap" id="modal-radar" aria-label="Tech stats radar chart"></div>
+        <div class="modal-stats">
+          <div id="modal-bars" class="stat-list"></div>
+          <div id="modal-stack" class="tag-row"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/splash.js?v=4"></script>
+  <script src="js/team-data.js?v=4"></script>
+  <script src="js/scene3d.js?v=4"></script>
+  <script src="js/tilt.js?v=4"></script>
+  <script src="js/app.js?v=4"></script>
+</body>
+</html>
