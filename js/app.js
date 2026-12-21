@@ -1,5 +1,5 @@
 /**
- * Mantis Labs Corp — Terminal Chrome, 120 FPS Smooth Scroll & Accent Sync Controller
+ * Mantis Labs Corp — Terminal Chrome, Native 120Hz Scroll & Accent Sync Controller
  */
 
 (function () {
@@ -58,85 +58,48 @@
   }
 
   /**
-   * 120 FPS Smooth Scroll helper:
-   * - Leaves native 120Hz macOS trackpad & touch inertia untouched (zero lag)
-   * - Smooths discrete notched mouse-wheel ticks and jump-link navigation via
-   *   frame-rate-independent exponential damping in requestAnimationFrame
+   * 120Hz-friendly jump-link glide:
+   * Leaves native OS 120Hz trackpad/wheel/touch compositor scrolling 100% untouched
+   * (zero wheel preventDefault lag!) while smoothly gliding quick-jump dot clicks.
    */
-  function initSmoothScroll() {
-    let targetY = window.scrollY;
-    let currentY = window.scrollY;
-    let active = false;
+  function createJumpGlider() {
     let rafId = null;
-    let lastNow = performance.now();
-
-    function getMaxY() {
-      return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    }
+    let startY = 0;
+    let targetY = 0;
+    let startTime = 0;
+    const duration = 680;
 
     function stop() {
-      active = false;
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = null;
       }
     }
 
-    function tick(now) {
-      if (!active) return;
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) * 0.001));
-      lastNow = now;
-
-      const alpha = 1 - Math.exp(-12.5 * dt);
-      currentY += (targetY - currentY) * alpha;
-
-      if (Math.abs(targetY - currentY) < 0.5) {
-        window.scrollTo(0, Math.round(targetY));
-        stop();
-        return;
-      }
-
-      window.scrollTo(0, currentY);
-      rafId = requestAnimationFrame(tick);
-    }
-
     function glideTo(y) {
-      const clamped = Math.max(0, Math.min(getMaxY(), y));
-      if (!active) {
-        currentY = window.scrollY;
-        lastNow = performance.now();
-        active = true;
-        rafId = requestAnimationFrame(tick);
+      stop();
+      startY = window.scrollY;
+      targetY = Math.max(0, Math.min(document.documentElement.scrollHeight - window.innerHeight, y));
+      startTime = performance.now();
+
+      function step(now) {
+        const p = Math.min(1, (now - startTime) / duration);
+        // Quintic ease-in-out
+        const eased = p < 0.5 ? 16 * p * p * p * p * p : 1 - Math.pow(-2 * p + 2, 5) / 2;
+        window.scrollTo(0, startY + (targetY - startY) * eased);
+        if (p < 1) {
+          rafId = requestAnimationFrame(step);
+        } else {
+          rafId = null;
+        }
       }
-      targetY = clamped;
+      rafId = requestAnimationFrame(step);
     }
 
-    // Smooth discrete notched mouse-wheel steps without interfering with trackpads
-    window.addEventListener("wheel", (e) => {
-      if (e.ctrlKey) return; // Allow pinch-zoom
-      const isNotchedWheel =
-        e.deltaMode === 1 ||
-        (e.deltaMode === 0 && Math.abs(e.deltaY) >= 48 && Math.abs(e.deltaY % 1) === 0);
-
-      if (!isNotchedWheel) {
-        if (active) stop();
-        return;
-      }
-
-      e.preventDefault();
-      const deltaPx = e.deltaMode === 1 ? e.deltaY * 36 : e.deltaY;
-      const base = active ? targetY : window.scrollY;
-      glideTo(base + deltaPx);
-    }, { passive: false });
-
-    // Yield immediately to touch, keyboard, or scrollbar interaction
+    window.addEventListener("wheel", stop, { passive: true });
     window.addEventListener("touchstart", stop, { passive: true });
     window.addEventListener("pointerdown", stop, { passive: true });
-    window.addEventListener("keydown", (e) => {
-      if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", " "].includes(e.key)) {
-        stop();
-      }
-    }, { passive: true });
+    window.addEventListener("keydown", stop, { passive: true });
 
     return { glideTo, stop };
   }
@@ -160,8 +123,7 @@
     const fpsReadout = document.getElementById("fps-readout");
 
     const bootStatus = document.getElementById("boot-status");
-
-    const scroller = initSmoothScroll();
+    const glider = createJumpGlider();
 
     let paletteIdx = 0;
     let scatterIdx = 0;
@@ -181,7 +143,8 @@
       imagesData: window.MANTIS_IMAGES || [],
       onReady: (frameCount) => {
         if (bootStatus) {
-          bootStatus.textContent = `5/${frameCount} SPECIMENS DECODED`;
+          const modeTag = engine.useWebGL ? "WEBGL2 GPU" : "CANVAS2D";
+          bootStatus.textContent = `5/${frameCount} SPECIMENS · ${modeTag}`;
         }
         window.__mantisEngine = engine;
       },
@@ -253,19 +216,17 @@
       });
     }
 
-    // 120 FPS smooth glide for jump dots and [ SCROLL TO INSPECT ]
     anchorLinks.forEach((link) => {
       link.addEventListener("click", (e) => {
         const targetId = link.getAttribute("href");
         const targetEl = targetId && targetId.length > 1 ? document.querySelector(targetId) : null;
         if (targetEl) {
           e.preventDefault();
-          scroller.glideTo(targetEl.offsetTop);
+          glider.glideTo(targetEl.offsetTop);
         }
       });
     });
 
-    // Terminal Contact Form (inline confirmation, zero alert())
     const form = document.getElementById("terminal-contact-form");
     const output = document.getElementById("terminal-output");
 
