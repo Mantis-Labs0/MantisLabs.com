@@ -3,326 +3,412 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mantis Labs Corp — Official Site</title>
-  <link rel="icon" type="image/png" href="assets/mantis-mark.png?v=5" />
-  <link rel="stylesheet" href="css/tokens.css?v=5" />
-  <link rel="stylesheet" href="css/layout.css?v=5" />
-  <link rel="stylesheet" href="css/semi3d.css?v=5" />
-  <link rel="stylesheet" href="css/splash.css?v=5" />
+  <title>Mantis Labs Corp — mantis_render.py // Dual-Tone ASCII 3D Anatomy</title>
+  <meta
+    name="description"
+    content="Mantis Labs Corp — High-precision autonomous systems, 3D spatial web, high-frequency infrastructure, and embedded edge engineering."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/styles.css" />
 </head>
-<body class="depth-enabled is-booting">
-  <!-- Official Logo Boot Splash Screen -->
-  <div id="splash-screen" class="splash-screen" role="dialog" aria-label="Loading Mantis Labs Corp" aria-hidden="false">
-    <div class="splash-inner">
-      <div class="splash-glow" aria-hidden="true"></div>
-      <div class="splash-logo-wrap">
-        <img class="splash-logo" src="assets/mantis-logo.png?v=4" width="290" alt="Mantis Labs Corp official logo" />
-      </div>
-      <div class="splash-boot">
-        <div class="splash-track">
-          <div id="splash-bar" class="splash-bar"></div>
-        </div>
-        <div class="splash-meta">
-          <span id="splash-status">INITIALIZING CORE</span>
-          <span id="splash-pct">0%</span>
-        </div>
-      </div>
+<body>
+  <!-- Fixed 3D Perspective Stage & High-DPI ASCII Canvas -->
+  <div id="stage-3d" aria-hidden="true">
+    <div id="stage-plane">
+      <canvas id="ascii-canvas"></canvas>
     </div>
-    <button id="splash-skip" class="splash-skip" type="button">Skip</button>
   </div>
 
-  <!-- Atmospheric semi-3D sculptural backdrop -->
-  <canvas id="scene-canvas" aria-hidden="true"></canvas>
+  <!-- CRT Scanlines & Edge Vignette -->
+  <div class="crt-scanlines" aria-hidden="true"></div>
+  <div class="crt-vignette" aria-hidden="true"></div>
 
-  <!-- Frosted glass top navigation -->
-  <header class="site-header">
-    <a class="brand" href="#hero" aria-label="Mantis Labs Corp Home">
-      <img class="brand-logo" src="assets/mantis-mark.png?v=4" width="24" height="24" style="width:24px;height:24px;object-fit:contain;" alt="Mantis Labs monogram" />
-      <span class="brand-text">MANTIS LABS <span class="brand-muted">CORP</span></span>
-    </a>
+  <!-- Top Terminal Chrome -->
+  <header class="chrome-bar chrome-top">
+    <div class="chrome-group">
+      <span class="brand-file">
+        <span class="status-led" aria-hidden="true"></span>
+        <span>mantis_render.py</span>
+      </span>
+      <span id="specimen-readout" class="specimen-pill">00 // FULL SPECIMEN</span>
+    </div>
 
-    <nav class="site-nav" aria-label="Primary">
-      <a href="#mission">Mission</a>
-      <a href="#capabilities">Capabilities</a>
-      <a href="#growth">Growth Loop</a>
-      <a href="#team">Tech Stats</a>
-      <a href="#contact">Contact</a>
-    </nav>
-
-    <div class="header-controls">
-      <button id="toggle-depth" class="ctrl-btn" type="button" aria-pressed="true">
-        3D: ON
+    <div class="chrome-controls">
+      <button id="btn-palette" class="term-btn" type="button" title="Cycle ASCII palette mode">
+        <span>PALETTE:</span>
+        <strong id="val-palette">MONO→GOLD→GREEN</strong>
       </button>
-      <button id="toggle-wireframe" class="ctrl-btn" type="button" aria-pressed="false">
-        Grid: OFF
+      <button id="btn-scatter" class="term-btn" type="button" title="Toggle 3D transition scatter amplitude">
+        <span>SCATTER:</span>
+        <strong id="val-scatter">HIGH</strong>
       </button>
-      <button id="menu-toggle" class="menu-toggle" type="button" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="mobile-nav">
-        <span></span>
-        <span></span>
-      </button>
+      <span id="scroll-readout" class="scroll-readout">000%</span>
     </div>
   </header>
 
-  <!-- Responsive Mobile Navigation Drawer -->
-  <nav id="mobile-nav" class="mobile-nav" hidden aria-label="Mobile Navigation">
-    <a href="#mission">Mission</a>
-    <a href="#capabilities">Capabilities</a>
-    <a href="#growth">Growth Loop</a>
-    <a href="#team">Tech Stats</a>
-    <a href="#contact">Contact</a>
-    <div class="mobile-nav-controls">
-      <button id="toggle-depth-mobile" class="ctrl-btn" type="button" aria-pressed="true">3D: ON</button>
-      <button id="toggle-wireframe-mobile" class="ctrl-btn" type="button" aria-pressed="false">Grid: OFF</button>
-    </div>
+  <!-- Right-Side Quick-Jump Navigation Dots -->
+  <nav class="jump-rail" aria-label="Specimen anatomy sections">
+    <a class="jump-dot active" href="#hero" aria-label="00 Full Specimen">
+      <span class="dot-label">00 // SPECIMEN</span>
+      <span class="dot-node"></span>
+    </a>
+    <a class="jump-dot" href="#head" aria-label="01 Head and Optics">
+      <span class="dot-label">01 // HEAD &amp; OPTICS</span>
+      <span class="dot-node"></span>
+    </a>
+    <a class="jump-dot" href="#arms" aria-label="02 Raptorial Forelegs">
+      <span class="dot-label">02 // FORELEGS</span>
+      <span class="dot-node"></span>
+    </a>
+    <a class="jump-dot" href="#thorax" aria-label="03 Thorax and Wings">
+      <span class="dot-label">03 // THORAX &amp; WINGS</span>
+      <span class="dot-node"></span>
+    </a>
+    <a class="jump-dot" href="#abdomen" aria-label="04 Abdomen and Team">
+      <span class="dot-label">04 // ABDOMEN &amp; TEAM</span>
+      <span class="dot-node"></span>
+    </a>
   </nav>
 
-  <main>
-    <!-- HERO: Centered Chrome Title + Frosted Glass Centerpiece -->
-    <section id="hero" class="section hero-section">
-      <div class="container hero-center">
-        <div class="pill-badge">
-          <span class="pill-dot" aria-hidden="true"></span>
-          <span>Mantis Labs Corp · Official Site</span>
-        </div>
-
-        <h1 class="hero-title chrome-text">Built to stand out.</h1>
-
-        <div class="hero-glass-card layer-wrap" data-tilt data-tilt-max="5">
-          <h2 class="hero-card-title layer-z-md">Online identities, engineered.</h2>
-          <p class="hero-lead layer-z-sm">
-            We help any business launch its digital presence — websites, apps, and custom services —
-            and share our real-world experience so small businesses grow faster.
+  <!-- Scroll-Driven Anatomical Sections -->
+  <main id="anatomy-scroll">
+    <!-- 00: HERO — Full Specimen -->
+    <section id="hero" class="specimen-section" data-index="0">
+      <div class="section-inner">
+        <div class="hero-block">
+          <div class="eyebrow">ANATOMICAL TELEMETRY // BUILD v2.0</div>
+          <h1 class="hero-title">Mantis Labs Corp</h1>
+          <p class="hero-tagline">
+            Precision software, real-time signal intelligence, and spatial systems engineered with
+            the optical clarity and strike-speed discipline of an apex predator.
           </p>
-          <div class="hero-actions layer-z-sm">
-            <a href="#team" class="btn btn-primary">Explore Tech Stats</a>
-            <a href="#mission" class="btn btn-ghost">Our Mission</a>
+          <div class="hero-actions">
+            <a href="#head" class="scroll-cue">[ SCROLL TO INSPECT ]</a>
+            <span id="boot-status" class="hero-meta-chip">DECODING 5 SPECIMENS...</span>
           </div>
-        </div>
-
-        <div class="hero-socials" aria-label="Quick navigation shortcuts">
-          <a class="icon-chip" href="#mission">01 Mission</a>
-          <a class="icon-chip" href="#capabilities">02 Build</a>
-          <a class="icon-chip" href="#growth">03 Growth</a>
-          <a class="icon-chip" href="#team">04 Team</a>
         </div>
       </div>
     </section>
 
-    <!-- MISSION: Two-pillar highlighted goal -->
-    <section id="mission" class="section">
-      <div class="container">
-        <div class="section-head">
-          <div class="pill-badge">
-            <span class="pill-dot" aria-hidden="true"></span>
-            <span>Highlighted Goal</span>
+    <!-- 01: HEAD & OPTICS — Details & Vision (Right-aligned so left head frame stays clear) -->
+    <section id="head" class="specimen-section" data-index="1">
+      <div class="section-inner align-right">
+        <article class="term-card vision-card">
+          <div class="term-card-header">
+            <span class="cmd">$ inspect --segment=01_head_optics</span>
+            <span>DETAILS &amp; VISION</span>
           </div>
-          <h2 class="chrome-text">Two stages, one loop.</h2>
-          <p class="section-sub">
-            Every build strengthens the next — helping businesses stand out online while turning our lessons into growth tools for smaller teams.
+          <h2 class="section-heading">Stereoscopic clarity under noisy conditions.</h2>
+          <p class="section-copy">
+            Like the praying mantis's compound eyes and dorsal ocelli locking onto motion in dense
+            foliage, Mantis Labs isolates high-value signal from operational clutter. We design
+            deterministic software, low-latency telemetry pipelines, and crisp human interfaces built
+            for mission-critical environments.
           </p>
-        </div>
-
-        <div class="grid-2">
-          <article class="card layer-wrap" data-tilt data-tilt-max="6">
-            <span class="card-index layer-z-sm">STAGE 01</span>
-            <h3 class="layer-z-md">Create Your Online Identity</h3>
-            <p class="layer-z-sm">
-              End-to-end engineering for businesses establishing their footprint online:
-              responsive websites, cross-platform apps, and tailored backend services.
-            </p>
-            <ul class="bare-list layer-z-xs">
-              <li>Web platforms &amp; marketing sites</li>
-              <li>Mobile &amp; desktop applications</li>
-              <li>Custom B2B digital services</li>
-            </ul>
-          </article>
-
-          <article class="card layer-wrap" data-tilt data-tilt-max="6">
-            <span class="card-index layer-z-sm">STAGE 02</span>
-            <h3 class="layer-z-md">Grow From Real Experience</h3>
-            <p class="layer-z-sm">
-              Every commercial system we build teaches us what actually works.
-              We package those lessons into accessible tooling and guidance so small businesses can scale faster.
-            </p>
-            <ul class="bare-list layer-z-xs">
-              <li>Battle-tested architecture patterns</li>
-              <li>Affordable MVP-to-launch roadmaps</li>
-              <li>Hands-on technical partnership</li>
-            </ul>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- CAPABILITIES: Core offerings -->
-    <section id="capabilities" class="section">
-      <div class="container">
-        <div class="section-head">
-          <div class="pill-badge">
-            <span class="pill-dot" aria-hidden="true"></span>
-            <span>Capabilities</span>
-          </div>
-          <h2 class="chrome-text">What we build.</h2>
-          <p class="section-sub">
-            Focused across web, cross-platform apps, and custom digital systems tailored to real business needs.
-          </p>
-        </div>
-
-        <div id="capabilities-grid" class="grid-3">
-          <!-- Populated by js/app.js from js/team-data.js -->
-        </div>
-      </div>
-    </section>
-
-    <!-- GROWTH LOOP: Balanced 3-column horizontal step grid -->
-    <section id="growth" class="section">
-      <div class="container">
-        <div class="section-head">
-          <div class="pill-badge">
-            <span class="pill-dot" aria-hidden="true"></span>
-            <span>Experience → Impact</span>
-          </div>
-          <h2 class="chrome-text">Fueling the next business.</h2>
-          <p class="section-sub">
-            How our active commercial builds translate into sharper, leaner launches for small businesses.
-          </p>
-        </div>
-
-        <div class="timeline">
-          <article class="timeline-item layer-wrap" data-tilt data-tilt-max="6">
-            <span class="step-num layer-z-sm">STEP 01</span>
-            <h3 class="layer-z-md">Ship Real Systems</h3>
-            <p class="layer-z-sm">
-              Commercial projects like <strong>PulseDesk</strong> sharpen our full-stack,
-              audio/signal integration, and B2B workflow engineering.
-            </p>
-          </article>
-          <article class="timeline-item layer-wrap" data-tilt data-tilt-max="6">
-            <span class="step-num layer-z-sm">STEP 02</span>
-            <h3 class="layer-z-md">Extract Repeatable Playbooks</h3>
-            <p class="layer-z-sm">
-              Reusable UI primitives, reliable APIs, and lean deployment setups reduce cost
-              and turnaround time for every client that follows.
-            </p>
-          </article>
-          <article class="timeline-item layer-wrap" data-tilt data-tilt-max="6">
-            <span class="step-num layer-z-sm">STEP 03</span>
-            <h3 class="layer-z-md">Lift Small Businesses</h3>
-            <p class="layer-z-sm">
-              Small teams get enterprise-grade online identities without enterprise bloat,
-              letting them compete and grow on Day 1.
-            </p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- TEAM TECH STATS: Centered header + filter pills + equal-height roster -->
-    <section id="team" class="section">
-      <div class="container">
-        <div class="section-head">
-          <div class="pill-badge">
-            <span class="pill-dot" aria-hidden="true"></span>
-            <span>Member Tech Stats</span>
-          </div>
-          <h2 class="chrome-text">The team behind the build.</h2>
-          <p class="section-sub">
-            Baseline placeholder stats for review — edit values in <code>js/team-data.js</code>.
-            Select any member to inspect their radar profile.
-          </p>
-          <div class="filter-bar" role="tablist" aria-label="Filter team by discipline">
-            <button class="filter-btn active" type="button" data-filter="all">All (6)</button>
-            <button class="filter-btn" type="button" data-filter="fullstack">Full-Stack</button>
-            <button class="filter-btn" type="button" data-filter="entc">ENTC &amp; Hardware</button>
-            <button class="filter-btn" type="button" data-filter="design">Design &amp; Planning</button>
-          </div>
-        </div>
-
-        <div id="team-grid" class="grid-3">
-          <!-- Populated by js/app.js from js/team-data.js -->
-        </div>
-      </div>
-    </section>
-
-    <!-- CONTACT: Frosted glass intake card -->
-    <section id="contact" class="section">
-      <div class="container">
-        <div class="contact-box card">
-          <div class="section-head">
-            <div class="pill-badge">
-              <span class="pill-dot" aria-hidden="true"></span>
-              <span>Start a Project</span>
+          <div class="telemetry-grid">
+            <div class="metric-box">
+              <div class="metric-val">&lt; 0.4 ms</div>
+              <div class="metric-lbl">Signal Isolation</div>
             </div>
-            <h2 class="chrome-text">Build with Mantis Labs.</h2>
-            <p class="section-sub">Tell us about your website, app, or custom service idea.</p>
+            <div class="metric-box">
+              <div class="metric-val">99.98%</div>
+              <div class="metric-lbl">Pipeline Uptime</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-val">60 FPS</div>
+              <div class="metric-lbl">Spatial Render Lock</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-val">ZERO</div>
+              <div class="metric-lbl">Runtime Bloat</div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 02: RAPTORIAL FORELEGS — What We Provide (Left-aligned so right arms frame stays clear) -->
+    <section id="arms" class="specimen-section" data-index="2">
+      <div class="section-inner align-left">
+        <article class="term-card arms-panel">
+          <div class="term-card-header">
+            <span class="cmd">$ inspect --segment=02_arms_strike</span>
+            <span>WHAT WE PROVIDE</span>
+          </div>
+          <h2 class="section-heading">Engineered to strike, lock, and deliver.</h2>
+          <p class="section-copy">
+            Four core disciplines executed end-to-end—from edge hardware signals to high-impact
+            interactive web surfaces.
+          </p>
+          <div class="cap-grid">
+            <div class="cap-item">
+              <div class="cap-idx">CAP // 01</div>
+              <h3 class="cap-title">AI &amp; Autonomous Systems</h3>
+              <p class="cap-desc">
+                Real-time computer vision, voice diagnostics, and deterministic agentic pipelines
+                tuned for production reliability.
+              </p>
+            </div>
+            <div class="cap-item">
+              <div class="cap-idx">CAP // 02</div>
+              <h3 class="cap-title">3D &amp; Spatial Web</h3>
+              <p class="cap-desc">
+                High-DPI canvas engines, interactive shaders, and GPU-accelerated UI choreography
+                with zero layout compromise.
+              </p>
+            </div>
+            <div class="cap-item">
+              <div class="cap-idx">CAP // 03</div>
+              <h3 class="cap-title">High-Frequency Infra</h3>
+              <p class="cap-desc">
+                Low-latency APIs, streaming telemetry backbones, and resilient multi-node storage
+                architected for scale.
+              </p>
+            </div>
+            <div class="cap-item">
+              <div class="cap-idx">CAP // 04</div>
+              <h3 class="cap-title">Embedded &amp; Edge Firmware</h3>
+              <p class="cap-desc">
+                DSP audio processing, board-level ENTC logic, and tight hardware-to-cloud sensor
+                bridging.
+              </p>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 03: THORAX & WINGS — Featured Projects (Split cards flanking center wings) -->
+    <section id="thorax" class="specimen-section" data-index="3">
+      <div class="section-inner">
+        <div class="thorax-layout">
+          <div class="project-stack">
+            <article class="project-card">
+              <div class="project-top">
+                <h3 class="project-name">PulseDesk</h3>
+                <span class="project-tag">FLAGSHIP</span>
+              </div>
+              <p class="project-summary">
+                Real-time voice &amp; workload diagnostics platform that surfaces live acoustic cues,
+                team throughput bottlenecks, and operator fatigue telemetry.
+              </p>
+              <div class="project-meta">DSP · STREAMING TELEMETRY · FULL-STACK</div>
+            </article>
+
+            <article class="project-card">
+              <div class="project-top">
+                <h3 class="project-name">Project CHITIN</h3>
+                <span class="project-tag">INFRA</span>
+              </div>
+              <p class="project-summary">
+                Hardened edge-to-cloud execution shell with cryptographic state verification and
+                sub-millisecond failover routing.
+              </p>
+              <div class="project-meta">ZERO-TRUST · MESH ROUTING · EDGE</div>
+            </article>
           </div>
 
-          <form id="contact-form" class="contact-form" novalidate>
-            <label class="field">
-              <span>Business / Name</span>
-              <input type="text" name="name" placeholder="Your name or business" required />
-            </label>
-            <label class="field">
-              <span>Email</span>
-              <input type="email" name="email" placeholder="you@business.com" required />
-            </label>
-            <label class="field field-full">
-              <span>What do you need help with?</span>
-              <select name="service">
-                <option value="website">Website / Online Identity</option>
-                <option value="app">Mobile or Desktop App</option>
-                <option value="service">Custom Digital Service / B2B System</option>
-                <option value="growth">Small Business Growth Consultation</option>
-              </select>
-            </label>
-            <label class="field field-full">
-              <span>Brief</span>
-              <textarea name="message" rows="3" placeholder="Tell us about your goal..." required></textarea>
-            </label>
-            <div class="field-full form-actions">
-              <button type="submit" class="btn btn-primary">Send Brief</button>
-              <span id="form-status" class="form-status" role="status" aria-live="polite"></span>
+          <div class="thorax-spacer" aria-hidden="true"></div>
+
+          <div class="project-stack">
+            <article class="project-card">
+              <div class="project-top">
+                <h3 class="project-name">Optical Track v4</h3>
+                <span class="project-tag">VISION</span>
+              </div>
+              <p class="project-summary">
+                Multi-target optical tracking and motion-vector extraction kernel built for
+                constrained edge optics and high-frame-rate feeds.
+              </p>
+              <div class="project-meta">COMPUTER VISION · 120HZ TRACKING</div>
+            </article>
+
+            <article class="project-card">
+              <div class="project-top">
+                <h3 class="project-name">SwarmLink OS</h3>
+                <span class="project-tag">EMBEDDED</span>
+              </div>
+              <p class="project-summary">
+                Deterministic node orchestration layer synchronizing distributed sensor boards over
+                low-overhead telemetry buses.
+              </p>
+              <div class="project-meta">RTOS · BOARD LOGIC · SIGNAL BUS</div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04: ABDOMEN & TELEMETRY — Core Team & Contact -->
+    <section id="abdomen" class="specimen-section" data-index="4">
+      <div class="section-inner">
+        <div class="abdomen-grid">
+          <article class="term-card">
+            <div class="term-card-header">
+              <span class="cmd">$ inspect --segment=04_abdomen_tail --roster</span>
+              <span>CORE TEAM</span>
             </div>
-          </form>
+            <h2 class="section-heading">Operators behind the exoskeleton.</h2>
+            <p class="section-copy">
+              A multidisciplinary founding unit spanning full-stack software, ENTC hardware/DSP, and
+              visual systems.
+            </p>
+            <div class="team-list">
+              <div class="team-node">
+                <div class="team-head">
+                  <span class="team-name">Raam</span>
+                  <span class="team-badge">CO-FOUNDER</span>
+                </div>
+                <div class="team-role">Full-Stack &amp; Product Engineering</div>
+                <p class="team-bio">
+                  Cross-platform architecture, AI/CV pipelines, and end-to-end systems shipping.
+                </p>
+              </div>
+
+              <div class="team-node">
+                <div class="team-head">
+                  <span class="team-name">Tanmay</span>
+                  <span class="team-badge">CO-FOUNDER</span>
+                </div>
+                <div class="team-role">Full-Stack &amp; Backend Infra</div>
+                <p class="team-bio">
+                  Scalable web platforms, high-throughput APIs, and production deployment pipelines.
+                </p>
+              </div>
+
+              <div class="team-node">
+                <div class="team-head">
+                  <span class="team-name">Neil</span>
+                  <span class="team-badge">CO-FOUNDER</span>
+                </div>
+                <div class="team-role">ENTC · Digital Audio &amp; Signals</div>
+                <p class="team-bio">
+                  Real-time DSP, audio diagnostics, and embedded hardware-software integration.
+                </p>
+              </div>
+
+              <div class="team-node">
+                <div class="team-head">
+                  <span class="team-name">Parshwa</span>
+                  <span class="team-badge">CO-FOUNDER</span>
+                </div>
+                <div class="team-role">Graphic Design &amp; UI/UX Systems</div>
+                <p class="team-bio">
+                  Brand architecture, typography precision, and high-clarity interactive flows.
+                </p>
+              </div>
+
+              <div class="team-node open-slot">
+                <div class="team-head">
+                  <span class="team-name">Calibration &amp; QA Lead</span>
+                  <span class="team-badge">OPEN SLOT</span>
+                </div>
+                <div class="team-role">ENTC / Hardware Verification</div>
+                <p class="team-bio">
+                  Board-level calibration, signal tolerance testing, and automated QA harnesses.
+                </p>
+              </div>
+
+              <div class="team-node open-slot">
+                <div class="team-head">
+                  <span class="team-name">Compliance &amp; Docs Lead</span>
+                  <span class="team-badge">OPEN SLOT</span>
+                </div>
+                <div class="team-role">Specs, Security &amp; Rollout</div>
+                <p class="team-bio">
+                  Technical architecture docs, compliance audits, and enterprise onboarding specs.
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article class="term-card">
+            <div class="term-card-header">
+              <span class="cmd">$ ./dispatch_inquiry.sh</span>
+              <span>SECURE CHANNEL</span>
+            </div>
+            <h2 class="section-heading">Initiate transmission.</h2>
+            <p class="section-copy">
+              Send a brief for custom engineering, PulseDesk pilots, or hardware-software builds.
+            </p>
+            <form id="terminal-contact-form" class="term-form">
+              <div class="field-group">
+                <label class="field-label" for="contact-name">OPERATOR_NAME</label>
+                <input
+                  id="contact-name"
+                  name="name"
+                  class="field-input"
+                  type="text"
+                  placeholder="e.g. Alex Vance"
+                  required
+                />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="contact-email">RETURN_ADDRESS</label>
+                <input
+                  id="contact-email"
+                  name="email"
+                  class="field-input"
+                  type="email"
+                  placeholder="alex@company.com"
+                  required
+                />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="contact-scope">MISSION_SCOPE</label>
+                <select id="contact-scope" name="scope" class="field-select">
+                  <option value="AI & Autonomous Systems">AI &amp; Autonomous Systems</option>
+                  <option value="3D / Spatial Web">3D / Spatial Web</option>
+                  <option value="High-Frequency Infra">High-Frequency Infra</option>
+                  <option value="Embedded / Edge Firmware">Embedded &amp; Edge Firmware</option>
+                  <option value="PulseDesk Demo">PulseDesk Pilot / Demo</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="contact-brief">PAYLOAD_BRIEF</label>
+                <textarea
+                  id="contact-brief"
+                  name="brief"
+                  class="field-textarea"
+                  placeholder="Describe timeline, constraints, and target system..."
+                  required
+                ></textarea>
+              </div>
+
+              <button class="submit-btn" type="submit">[ TRANSMIT PAYLOAD ]</button>
+              <div id="terminal-output" class="terminal-output" role="status" aria-live="polite"></div>
+            </form>
+          </article>
         </div>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="footer-watermark" aria-hidden="true">MANTIS LABS</div>
-    <div class="container footer-inner">
-      <span>© 2026 Mantis Labs Corp</span>
-      <span class="footer-sep">•</span>
-      <span>Pune, India</span>
-      <span class="footer-sep">•</span>
-      <span>Online Identities &amp; Small Business Growth</span>
+  <!-- Bottom Terminal Chrome -->
+  <footer class="chrome-bar chrome-bottom">
+    <div class="chrome-group">
+      <span id="grid-readout">LN -- · COL --</span>
+      <span class="sep hide-sm">|</span>
+      <span id="particle-readout" class="hide-sm">---- GLYPHS</span>
+    </div>
+    <div class="chrome-group">
+      <span id="fps-readout" class="fps-readout">-- FPS</span>
+      <span class="sep">|</span>
+      <span class="branch-tag">[main]</span>
     </div>
   </footer>
 
-  <!-- Member Tech Stats Detail Modal -->
-  <div id="member-modal" class="modal" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modal-name">
-    <div class="modal-backdrop" data-close-modal></div>
-    <div class="modal-panel card">
-      <button class="modal-close" type="button" data-close-modal aria-label="Close member details">×</button>
-      <p id="modal-discipline" class="card-index"></p>
-      <h3 id="modal-name"></h3>
-      <p id="modal-role" class="section-sub"></p>
-
-      <div class="modal-body">
-        <div class="radar-wrap" id="modal-radar" aria-label="Tech stats radar chart"></div>
-        <div class="modal-stats">
-          <div id="modal-bars" class="stat-list"></div>
-          <div id="modal-stack" class="tag-row"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <script src="js/splash.js?v=4"></script>
-  <script src="js/team-data.js?v=4"></script>
-  <script src="js/scene3d.js?v=4"></script>
-  <script src="js/tilt.js?v=4"></script>
-  <script src="js/app.js?v=4"></script>
+  <!-- Bundled Image Data URIs + Engine + UI Controller -->
+  <script src="js/images-data.js"></script>
+  <script src="js/ascii-engine.js"></script>
+  <script src="js/app.js"></script>
 </body>
 </html>
