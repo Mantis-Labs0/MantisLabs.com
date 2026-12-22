@@ -260,7 +260,7 @@ body.is-intro main#anatomy-scroll {
 .chrome-top,
 .jump-rail,
 main#anatomy-scroll {
-  transition: opacity 720ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 960ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* ---------- CRT Scanlines & Vignette ---------- */

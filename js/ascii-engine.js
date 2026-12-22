@@ -258,8 +258,15 @@
     return fract(sin(p * 127.1 + 311.7) * 43758.5453123);
   }
 
+  // C2-continuous Ken Perlin smootherstep for liquid-smooth morphing
+  float smootherstep(float e0, float e1, float x) {
+    float t = clamp((x - e0) / max(0.0001, e1 - e0), 0.0, 1.0);
+    return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+  }
+
   void main() {
-    float s = smoothstep(0.0, 1.0, uT);
+    float s = smootherstep(0.0, 1.0, uT);
+    bool isIntroMorph = (aSplashColor.a > 0.5 && uIntroMix > 0.001);
 
     // Per-instance fade for mismatched particle counts between adjacent specimens
     float fade = 1.0;
@@ -274,14 +281,53 @@
       return;
     }
 
-    vec3 pos = mix(aPosA, aPosB, s);
+    vec3 pos;
+    float infTheta = 0.0;
 
-    if (uDispersal > 0.001) {
-      float radialDist = (135.0 + 245.0 * aSwirl.y) * uDispersal * uScatterScale;
-      float swirlAngle = aSwirl.x + uDispersal * 2.25 * aSwirl.z * uScatterScale;
-      pos.x += cos(swirlAngle) * radialDist;
-      pos.y += sin(swirlAngle) * radialDist * 0.84;
-      pos.z += mix(aSwirl.w, aExtra.x, s) * uDispersal * uScatterScale;
+    if (isIntroMorph) {
+      // 3-Stage C2 Spline: Splash Mantis (uT=0) -> 3D Infinity Ribbon ∞ (uT=0.5) -> Main Mantis (uT=1)
+      // Distribute particles evenly around the full Lemniscate of Bernoulli (∞)
+      float seedNorm = fract(aExtra.z * 0.000317 + aSwirl.x * 0.15915494);
+      infTheta = seedNorm * 6.2831853 + uT * 1.55;
+
+      float sinT = sin(infTheta);
+      float cosT = cos(infTheta);
+      float denom = 1.0 + sinT * sinT;
+
+      // Responsive infinity scale (wide figure-8 on desktop, crisp balanced figure-8 on mobile)
+      float infA = min(uViewport.x * 0.37, uViewport.y * 0.45);
+      vec2 infBase = vec2(infA * cosT / denom, infA * sinT * cosT / denom);
+
+      // Compute smooth ribbon width perpendicular to the infinity curve + organic 3D twist
+      float eps = 0.02;
+      float sinN = sin(infTheta + eps);
+      float cosN = cos(infTheta + eps);
+      float denN = 1.0 + sinN * sinN;
+      vec2 infNext = vec2(infA * cosN / denN, infA * sinN * cosN / denN);
+      vec2 tangent = normalize(infNext - infBase + vec2(0.0001, 0.0));
+      vec2 normal = vec2(-tangent.y, tangent.x);
+
+      float thickness = (aSwirl.y - 1.05) * (infA * 0.145);
+      float swirlDrift = sin(infTheta * 3.0 + aSwirl.x) * 14.0 * uDispersal;
+      vec3 infPos = vec3(
+        infBase + normal * (thickness + swirlDrift),
+        sin(infTheta * 2.0 + aSwirl.x * 0.5) * 145.0 + (aSwirl.y - 1.0) * 65.0
+      );
+
+      // Smooth C2 transition: Splash -> crisp ∞ orbital glide (0.44..0.56) -> Main Mantis
+      vec3 leg1 = mix(aPosA, infPos, smootherstep(0.0, 0.46, uT));
+      vec3 leg2 = mix(infPos, aPosB, smootherstep(0.54, 1.0, uT));
+      pos = mix(leg1, leg2, smootherstep(0.42, 0.58, uT));
+    } else {
+      pos = mix(aPosA, aPosB, s);
+
+      if (uDispersal > 0.001) {
+        float radialDist = (135.0 + 245.0 * aSwirl.y) * uDispersal * uScatterScale;
+        float swirlAngle = aSwirl.x + uDispersal * 2.25 * aSwirl.z * uScatterScale;
+        pos.x += cos(swirlAngle) * radialDist;
+        pos.y += sin(swirlAngle) * radialDist * 0.84;
+        pos.z += mix(aSwirl.w, aExtra.x, s) * uDispersal * uScatterScale;
+      }
     }
 
     // Smooth GPU-driven 3D perspective mouse tilt (zero DOM style recalculation!)
@@ -329,10 +375,11 @@
 
     if (uDispersal > 0.14) {
       float h = hash11(aExtra.z + uScrambleTick);
-      if (h < uDispersal * 0.68) {
+      float scRate = isIntroMorph ? 0.34 : 0.68;
+      if (h < uDispersal * scRate) {
         float scIdx = floor(hash11(aExtra.z * 1.37 + uScrambleTick) * uScrambleCount);
         glyphIdx = uRampCount + min(uScrambleCount - 1.0, scIdx);
-        if (isFg) shade = min(1.0, shade + 0.22);
+        if (isFg && !isIntroMorph) shade = min(1.0, shade + 0.22);
       }
     }
 
@@ -357,9 +404,21 @@
     vUv = vec2(mix(u0, u1, localUv.x), localUv.y);
 
     vec3 baseColor = getPaletteColor(isFg, shade, uPaletteMode, uColorProgress, uLightMode);
-    if (aSplashColor.a > 0.5 && uIntroMix > 0.001) {
-      float keepSplash = (1.0 - smoothstep(0.12, 0.88, s)) * uIntroMix;
-      vColor = mix(baseColor, aSplashColor.rgb, keepSplash);
+    if (isIntroMorph) {
+      // Smooth spectral gradient flowing continuously along the infinity loop:
+      // Emerald Green (left loop) -> OG Amber-Gold (center crossing) -> Mint-Silver (right loop)
+      float gLoop = 0.5 + 0.5 * cos(infTheta);
+      vec3 infEmerald = vec3(16.0, 185.0, 129.0) / 255.0;
+      vec3 infGold = vec3(245.0, 194.0, 107.0) / 255.0;
+      vec3 infSilver = vec3(212.0, 234.0, 224.0) / 255.0;
+      vec3 infColor = gLoop <= 0.5
+        ? mix(infEmerald, infGold, smoothstep(0.0, 1.0, gLoop * 2.0))
+        : mix(infGold, infSilver, smoothstep(0.0, 1.0, (gLoop - 0.5) * 2.0));
+      infColor *= (0.68 + 0.42 * shade);
+
+      vec3 col1 = mix(aSplashColor.rgb, infColor, smootherstep(0.0, 0.46, uT));
+      vec3 col2 = mix(infColor, baseColor, smootherstep(0.54, 1.0, uT));
+      vColor = mix(col1, col2, smootherstep(0.42, 0.58, uT));
     } else {
       vColor = baseColor;
     }
@@ -484,7 +543,7 @@
       this.introPhase = this.splashImageData ? "hold" : "done";
       this.introElapsed = 0;
       this.introHoldDuration = 1.15;
-      this.introMorphDuration = 1.65;
+      this.introMorphDuration = 2.55;
       this.introRevealed = !this.splashImageData;
 
       this.paletteMode = "MONO→GOLD→GREEN";
@@ -1326,10 +1385,10 @@
           introT = 0;
         } else if (this.introPhase === "morph") {
           const raw = clamp(this.introElapsed / this.introMorphDuration, 0, 1);
-          // Smooth cinematic ease-in-out curve
-          introT = raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2;
+          // Pass linear normalized time so shader C2 smoothersteps pause cleanly on the ∞ shape
+          introT = raw;
 
-          if (!this.introRevealed && raw >= 0.65) {
+          if (!this.introRevealed && raw >= 0.78) {
             this.introRevealed = true;
             this.onIntroReveal();
           }
