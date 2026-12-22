@@ -246,6 +246,114 @@
     };
   }
 
+  /**
+   * Contrast-inverting circular cursor lens (mix-blend-mode: difference):
+   * Activates smoothly whenever the pointer moves over any text element,
+   * automatically displaying the exact color contrast of whatever text is beneath it.
+   */
+  function initTextContrastCursor() {
+    const el = document.getElementById("cursor-contrast");
+    if (!el) return;
+    if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) return;
+
+    const TEXT_SELECTOR = [
+      "h1", "h2", "h3", "h4", "p", "span", "a", "button", "label", "strong",
+      ".metric-val", ".metric-lbl", ".cap-idx", ".project-meta",
+      ".team-role", ".term-card-header", ".terminal-output"
+    ].join(",");
+
+    const LARGE_TEXT_SELECTOR = "h1, h2, .hero-title, .section-heading, .metric-val";
+
+    let targetX = -200;
+    let targetY = -200;
+    let curX = -200;
+    let curY = -200;
+    let targetScale = 0.35;
+    let curScale = 0.35;
+    let visible = false;
+    let rafId = null;
+    let lastNow = performance.now();
+
+    function setVisible(nextVisible, scale) {
+      targetScale = scale;
+      if (nextVisible !== visible) {
+        visible = nextVisible;
+        el.classList.toggle("visible", visible);
+      }
+      if (!rafId) {
+        lastNow = performance.now();
+        rafId = requestAnimationFrame(tick);
+      }
+    }
+
+    function tick(now) {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) * 0.001));
+      lastNow = now;
+
+      const posAlpha = 1 - Math.exp(-28.0 * dt);
+      const scaleAlpha = 1 - Math.exp(-16.0 * dt);
+
+      curX += (targetX - curX) * posAlpha;
+      curY += (targetY - curY) * posAlpha;
+      curScale += (targetScale - curScale) * scaleAlpha;
+
+      el.style.transform = `translate3d(${curX.toFixed(1)}px, ${curY.toFixed(1)}px, 0) scale(${curScale.toFixed(3)})`;
+
+      const settled =
+        Math.abs(targetX - curX) < 0.25 &&
+        Math.abs(targetY - curY) < 0.25 &&
+        Math.abs(targetScale - curScale) < 0.004;
+
+      if (settled && !visible) {
+        rafId = null;
+        return;
+      }
+      rafId = requestAnimationFrame(tick);
+    }
+
+    window.addEventListener("pointermove", (e) => {
+      if (e.pointerType === "touch" || document.body.classList.contains("is-intro")) {
+        setVisible(false, 0.35);
+        return;
+      }
+
+      if (curX < -100) {
+        curX = e.clientX;
+        curY = e.clientY;
+      }
+      targetX = e.clientX;
+      targetY = e.clientY;
+
+      const target = e.target;
+      if (!target || target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT") {
+        setVisible(false, 0.35);
+        return;
+      }
+
+      const textHit = target.closest ? target.closest(TEXT_SELECTOR) : null;
+      if (textHit && textHit.textContent && textHit.textContent.trim().length > 0) {
+        const isLarge = Boolean(textHit.matches(LARGE_TEXT_SELECTOR) || textHit.closest(LARGE_TEXT_SELECTOR));
+        setVisible(true, isLarge ? 1.55 : 0.96);
+      } else {
+        setVisible(false, 0.35);
+      }
+    }, { passive: true });
+
+    window.addEventListener("pointerleave", () => {
+      setVisible(false, 0.35);
+    }, { passive: true });
+
+    window.addEventListener("scroll", () => {
+      // Keep tracking smoothly while scrolling; hide if pointer isn't over text
+      if (!visible) return;
+      const under = document.elementFromPoint(targetX, targetY);
+      const textHit = under && under.closest ? under.closest(TEXT_SELECTOR) : null;
+      if (!textHit || !textHit.textContent || !textHit.textContent.trim()) {
+        setVisible(false, 0.35);
+      }
+    }, { passive: true });
+  }
+
   document.addEventListener("DOMContentLoaded", async () => {
     const canvas = document.getElementById("ascii-canvas");
     const stagePlane = document.getElementById("stage-plane");
@@ -266,6 +374,7 @@
     const scrollReadout = document.getElementById("scroll-readout");
     const splashOverlay = document.getElementById("splash-overlay");
     const glider = createJumpGlider();
+    initTextContrastCursor();
 
     function revealMainPage() {
       document.body.classList.remove("is-intro");
