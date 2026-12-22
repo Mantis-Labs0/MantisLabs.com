@@ -54,6 +54,15 @@
     return false;
   }
 
+  // Extended foreground classifier for dedicated vertical mobile specimens
+  // (captures emerald exoskeleton, cyan-green compound eyes, and fiery amber/red foreleg claws)
+  function isMobileSubject(r, g, b) {
+    if (isGreenSubject(r, g, b)) return true;
+    if (g > 48 && g - r > 12 && b > 38) return true;
+    if (r > 56 && r - b > 34 && (r - g > 10 || g > 28)) return true;
+    return false;
+  }
+
   function deterministicHash(n) {
     let x = (n ^ 0x9e3779b9) >>> 0;
     x = Math.imul(x ^ (x >>> 16), 0x85ebca6b) >>> 0;
@@ -523,21 +532,22 @@
       const charAspect = 1.56;
 
       if (isPortraitMobile) {
-        const cols = this.vw < 420 ? 104 : 118;
-        const maxParticles = this.vw < 420 ? 6000 : 7200;
-
         if (this.usingMobileVerticalImages) {
-          // Dedicated vertical (9:16) mobile imagery fills portrait canvas cleanly
+          // Dedicated vertical (9:16) mobile imagery fills portrait canvas dramatically
+          const cols = this.vw < 420 ? 96 : 112;
+          const maxParticles = this.vw < 420 ? 6400 : 7800;
           const imgAspect = 16 / 9;
-          const rows = Math.max(48, Math.round((cols * imgAspect) / charAspect));
+          const rows = Math.max(64, Math.round((cols * imgAspect) / charAspect));
           const usableW = this.vw * 0.98;
-          const usableH = this.vh * 0.90;
+          const usableH = this.vh * 0.92;
           const cellW = Math.min(usableW / cols, usableH / (rows * charAspect));
           const cellH = cellW * charAspect;
           return { cols, rows, cellW, cellH, maxParticles, isMobile: true, isPortraitMobile: true };
         }
 
-        // Smart upper-stage framing for 16:9 images on portrait mobile (top ~44% showcase)
+        const cols = this.vw < 420 ? 104 : 118;
+        const maxParticles = this.vw < 420 ? 6000 : 7200;
+        // Smart upper-stage framing fallback for 16:9 images on portrait mobile
         const stageAspect = 0.78;
         const rows = Math.max(42, Math.round((cols * stageAspect) / charAspect));
         const usableW = this.vw * 0.97;
@@ -645,7 +655,7 @@
           const b = data[idx + 2];
 
           const rawLum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
-          const green = isGreenSubject(r, g, b);
+          const green = this.usingMobileVerticalImages ? isMobileSubject(r, g, b) : isGreenSubject(r, g, b);
 
           if (!green && rawLum < 0.082) continue;
           if (green && rawLum < 0.025) continue;
@@ -844,8 +854,19 @@
 
           this.resizeCanvas();
           this.cacheLayoutMetrics();
-          this.rebuildAllFrames();
-          this.updateScrollTarget();
+          const wantVertical = Boolean(
+            this.vw <= 768 && this.vh > this.vw &&
+            Array.isArray(this.mobileImagesData) && this.mobileImagesData.length === 5
+          );
+          if (wantVertical !== this.usingMobileVerticalImages) {
+            this.loadAllImages().then(() => {
+              this.rebuildAllFrames();
+              this.updateScrollTarget();
+            });
+          } else {
+            this.rebuildAllFrames();
+            this.updateScrollTarget();
+          }
         }, 160);
       });
 
