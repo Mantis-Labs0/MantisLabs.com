@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mantis Labs Corp — mantis_render.py // Dual-Tone ASCII 3D Anatomy</title>
+  <title>Mantis Labs Corp</title>
   <meta
     name="description"
     content="Mantis Labs Corp — High-precision autonomous systems, 3D spatial web, high-frequency infrastructure, and embedded edge engineering."
@@ -14,7 +14,7 @@
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,500;1,600;1,700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="css/styles.css?v=montserrat" />
+  <link rel="stylesheet" href="css/styles.css?v=clean1" />
 </head>
 <body>
   <!-- Fixed 3D Perspective Stage & High-DPI ASCII Canvas -->
@@ -30,21 +30,18 @@
 
   <!-- Top Terminal Chrome -->
   <header class="chrome-bar chrome-top">
-    <div class="chrome-group">
-      <span class="brand-file">
-        <span class="status-led" aria-hidden="true"></span>
-        <span>mantis_render.py</span>
-      </span>
+    <div class="chrome-group chrome-brand-group">
+      <span class="status-led" aria-hidden="true"></span>
       <span id="specimen-readout" class="specimen-pill">00 // FULL SPECIMEN</span>
     </div>
 
     <div class="chrome-controls">
       <button id="btn-palette" class="term-btn" type="button" title="Cycle ASCII palette mode">
-        <span>PALETTE:</span>
+        <span class="btn-prefix">PALETTE:</span>
         <strong id="val-palette">MONO→GOLD→GREEN</strong>
       </button>
       <button id="btn-scatter" class="term-btn" type="button" title="Toggle 3D transition scatter amplitude">
-        <span>SCATTER:</span>
+        <span class="btn-prefix">SCATTER:</span>
         <strong id="val-scatter">HIGH</strong>
       </button>
       <span id="scroll-readout" class="scroll-readout">000%</span>
@@ -81,16 +78,11 @@
     <section id="hero" class="specimen-section" data-index="0">
       <div class="section-inner">
         <div class="hero-block">
-          <div class="eyebrow">ANATOMICAL TELEMETRY // BUILD v2.0</div>
           <h1 class="hero-title">Mantis Labs Corp</h1>
           <p class="hero-tagline">
             Precision software, real-time signal intelligence, and spatial systems engineered with
             the optical clarity and strike-speed discipline of an apex predator.
           </p>
-          <div class="hero-actions">
-            <a href="#head" class="scroll-cue">[ SCROLL TO INSPECT ]</a>
-            <span id="boot-status" class="hero-meta-chip">DECODING 5 SPECIMENS...</span>
-          </div>
         </div>
       </div>
     </section>
@@ -100,7 +92,6 @@
       <div class="section-inner align-right">
         <article class="term-card vision-card">
           <div class="term-card-header">
-            <span class="cmd">$ inspect --segment=01_head_optics</span>
             <span>DETAILS &amp; VISION</span>
           </div>
           <h2 class="section-heading">Stereoscopic clarity under noisy conditions.</h2>
@@ -137,7 +128,6 @@
       <div class="section-inner align-left">
         <article class="term-card arms-panel">
           <div class="term-card-header">
-            <span class="cmd">$ inspect --segment=02_arms_strike</span>
             <span>WHAT WE PROVIDE</span>
           </div>
           <h2 class="section-heading">Engineered to strike, lock, and deliver.</h2>
@@ -250,7 +240,6 @@
         <div class="abdomen-grid">
           <article class="term-card">
             <div class="term-card-header">
-              <span class="cmd">$ inspect --segment=04_abdomen_tail --roster</span>
               <span>CORE TEAM</span>
             </div>
             <h2 class="section-heading">Operators behind the exoskeleton.</h2>
@@ -262,7 +251,7 @@
               <div class="team-node">
                 <div class="team-head">
                   <span class="team-name">Raam</span>
-                  <span class="team-badge">CO-FOUNDER</span>
+                  <span class="team-badge">FOUNDER</span>
                 </div>
                 <div class="team-role">Full-Stack &amp; Product Engineering</div>
                 <p class="team-bio">
@@ -303,12 +292,12 @@
                 </p>
               </div>
 
-              <div class="team-node open-slot">
+              <div class="team-node">
                 <div class="team-head">
-                  <span class="team-name">Calibration &amp; QA Lead</span>
-                  <span class="team-badge">OPEN SLOT</span>
+                  <span class="team-name">Atharva</span>
+                  <span class="team-badge">QA LEAD</span>
                 </div>
-                <div class="team-role">ENTC / Hardware Verification</div>
+                <div class="team-role">Calibration &amp; QA Lead · ENTC</div>
                 <p class="team-bio">
                   Board-level calibration, signal tolerance testing, and automated QA harnesses.
                 </p>
@@ -329,7 +318,6 @@
 
           <article class="term-card">
             <div class="term-card-header">
-              <span class="cmd">$ ./dispatch_inquiry.sh</span>
               <span>SECURE CHANNEL</span>
             </div>
             <h2 class="section-heading">Initiate transmission.</h2>
@@ -392,23 +380,9 @@
     </section>
   </main>
 
-  <!-- Bottom Terminal Chrome -->
-  <footer class="chrome-bar chrome-bottom">
-    <div class="chrome-group">
-      <span id="grid-readout">LN -- · COL --</span>
-      <span class="sep hide-sm">|</span>
-      <span id="particle-readout" class="hide-sm">---- GLYPHS</span>
-    </div>
-    <div class="chrome-group">
-      <span id="fps-readout" class="fps-readout">-- FPS</span>
-      <span class="sep">|</span>
-      <span class="branch-tag">[main]</span>
-    </div>
-  </footer>
-
   <!-- Bundled Image Data URIs + WebGL2 120 FPS Engine + UI Controller -->
   <script src="js/images-data.js?v=webgl120"></script>
   <script src="js/ascii-engine.js?v=webgl120"></script>
-  <script src="js/app.js?v=webgl120"></script>
+  <script src="js/app.js?v=clean1"></script>
 </body>
 </html>

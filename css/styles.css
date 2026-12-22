@@ -135,7 +135,9 @@ body {
 
 .chrome-top {
   top: 0;
-  height: var(--chrome-top-h);
+  min-height: var(--chrome-top-h);
+  padding-top: 6px;
+  padding-bottom: 6px;
   border-bottom: 1px solid rgba(141, 148, 141, 0.12);
 }
 
@@ -192,8 +194,10 @@ body {
 .chrome-controls {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
 .term-btn {
@@ -209,7 +213,9 @@ body {
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  max-width: 100%;
+  min-width: 0;
   transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
   white-space: nowrap;
 }
@@ -329,7 +335,7 @@ main#anatomy-scroll {
   position: relative;
   z-index: 10;
   padding-top: var(--chrome-top-h);
-  padding-bottom: var(--chrome-bottom-h);
+  padding-bottom: 24px;
 }
 
 .specimen-section {
@@ -899,13 +905,34 @@ main#anatomy-scroll {
 
 @media (max-width: 768px) {
   .chrome-bar {
-    padding: 0 12px;
-    font-size: 11.5px;
+    padding: 8px 12px;
+    font-size: 11px;
+    gap: 6px;
   }
 
+  .chrome-brand-group,
   .specimen-pill,
   .hide-sm {
     display: none;
+  }
+
+  .chrome-controls {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .term-btn {
+    font-size: 10.5px;
+    padding: 5px 8px;
+    gap: 4px;
+    flex: 0 1 auto;
+  }
+
+  .scroll-readout {
+    min-width: auto;
+    font-size: 11px;
+    margin-left: auto;
   }
 
   .jump-rail {
@@ -918,12 +945,31 @@ main#anatomy-scroll {
   }
 
   .specimen-section {
-    padding: 72px 16px;
+    padding: 76px 16px;
   }
 
   .cap-grid,
   .team-list,
   .telemetry-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 440px) {
+  .chrome-bar {
+    padding: 7px 10px;
+  }
+
+  .chrome-controls {
+    gap: 5px;
+  }
+
+  .term-btn {
+    font-size: 10px;
+    padding: 4px 7px;
+  }
+
+  #btn-palette .btn-prefix {
+    display: none;
   }
 }

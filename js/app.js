@@ -118,11 +118,6 @@
 
     const specimenReadout = document.getElementById("specimen-readout");
     const scrollReadout = document.getElementById("scroll-readout");
-    const gridReadout = document.getElementById("grid-readout");
-    const particleReadout = document.getElementById("particle-readout");
-    const fpsReadout = document.getElementById("fps-readout");
-
-    const bootStatus = document.getElementById("boot-status");
     const glider = createJumpGlider();
 
     let paletteIdx = 0;
@@ -130,9 +125,6 @@
     let lastActiveSection = -1;
     let lastAccentProgress = -1;
     let lastScrollTxt = "";
-    let lastFpsTxt = "";
-    let lastParticleTxt = "";
-    let lastGridTxt = "";
 
     applyAccentTheme(PALETTES[0], 0);
 
@@ -141,11 +133,7 @@
       stagePlane,
       sections,
       imagesData: window.MANTIS_IMAGES || [],
-      onReady: (frameCount) => {
-        if (bootStatus) {
-          const modeTag = engine.useWebGL ? "WEBGL2 GPU" : "CANVAS2D";
-          bootStatus.textContent = `5/${frameCount} SPECIMENS · ${modeTag}`;
-        }
+      onReady: () => {
         window.__mantisEngine = engine;
       },
       onTelemetry: (t) => {
@@ -153,21 +141,6 @@
         if (scrollReadout && scrollTxt !== lastScrollTxt) {
           lastScrollTxt = scrollTxt;
           scrollReadout.textContent = scrollTxt;
-        }
-        const gridTxt = `LN ${t.rows} · COL ${t.cols}`;
-        if (gridReadout && gridTxt !== lastGridTxt) {
-          lastGridTxt = gridTxt;
-          gridReadout.textContent = gridTxt;
-        }
-        const pTxt = `${t.particles.toLocaleString()} GLYPHS`;
-        if (particleReadout && pTxt !== lastParticleTxt) {
-          lastParticleTxt = pTxt;
-          particleReadout.textContent = pTxt;
-        }
-        const fpsTxt = `${t.fps} FPS`;
-        if (fpsReadout && fpsTxt !== lastFpsTxt) {
-          lastFpsTxt = fpsTxt;
-          fpsReadout.textContent = fpsTxt;
         }
 
         const currentMode = PALETTES[paletteIdx];
@@ -189,9 +162,6 @@
     try {
       await engine.init();
     } catch (err) {
-      if (bootStatus) {
-        bootStatus.textContent = "BUFFER INIT WARNING";
-      }
       console.error(err);
     }
 
@@ -242,10 +212,10 @@
         const timestamp = new Date().toISOString();
 
         output.textContent =
-          `$ ./dispatch_inquiry.sh --ticket=${ticketId}\n` +
+          `[QUEUED] Ticket ${ticketId}\n` +
           `[OK] sender="${name || "OPERATOR"}" <${email}>\n` +
           `[OK] scope="${scope}" · payload=${brief.length}B\n` +
-          `[QUEUED] Transmission logged at ${timestamp}. Mantis Labs engineering will respond on your channel.`;
+          `Transmission logged at ${timestamp}. Mantis Labs engineering will respond on your channel.`;
         output.classList.add("visible");
         form.reset();
       });
