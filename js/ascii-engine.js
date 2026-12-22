@@ -1322,13 +1322,8 @@
         let introT = 0;
 
         if (this.introPhase === "hold") {
+          // Stay cleanly on splash mantis until user explicitly clicks the Enter button
           introT = 0;
-          if (this.introElapsed >= this.introHoldDuration) {
-            this.introPhase = "morph";
-            this.introElapsed = 0;
-            const ov = document.getElementById("splash-overlay");
-            if (ov) ov.classList.add("hidden");
-          }
         } else if (this.introPhase === "morph") {
           const raw = clamp(this.introElapsed / this.introMorphDuration, 0, 1);
           // Smooth cinematic ease-in-out curve

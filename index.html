@@ -14,7 +14,7 @@
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,500;1,600;1,700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="css/styles.css?v=contrast1" />
+  <link rel="stylesheet" href="css/styles.css?v=splash-btn" />
 </head>
 <body class="is-intro">
   <!-- Fixed 3D Perspective Stage & High-DPI ASCII Canvas -->
@@ -28,10 +28,13 @@
   <div class="crt-scanlines" aria-hidden="true"></div>
   <div class="crt-vignette" aria-hidden="true"></div>
 
-  <!-- Minimal Splash Loading Caption (fades out as emerald mantis scatters into main page) -->
-  <div id="splash-overlay" class="splash-overlay" aria-hidden="true">
+  <!-- Splash Screen CTA (holds emerald mantis until user clicks to scatter into main site) -->
+  <div id="splash-overlay" class="splash-overlay">
     <div class="splash-label">MANTIS LABS CORP</div>
-    <div class="splash-bar"><span class="splash-bar-fill"></span></div>
+    <button id="btn-enter-site" class="splash-enter-btn" type="button">
+      <span>ENTER MANTIS LABS</span>
+      <span class="splash-arrow" aria-hidden="true">→</span>
+    </button>
   </div>
 
   <!-- Contrast-Inverting Circular Cursor Lens (activates over text elements) -->
@@ -401,7 +404,7 @@
   <script src="js/splash-image-data.js?v=splash1"></script>
   <script src="js/images-data.js?v=webgl120"></script>
   <script src="js/mobile-images-data.js?v=vertical1"></script>
-  <script src="js/ascii-engine.js?v=splash1"></script>
-  <script src="js/app.js?v=contrast1"></script>
+  <script src="js/ascii-engine.js?v=splash-btn"></script>
+  <script src="js/app.js?v=splash-btn"></script>
 </body>
 </html>
