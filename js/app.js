@@ -231,6 +231,7 @@
       stagePlane,
       sections,
       imagesData: window.MANTIS_IMAGES || [],
+      mobileImagesData: window.MANTIS_MOBILE_IMAGES || null,
       onReady: () => {
         window.__mantisEngine = engine;
       },

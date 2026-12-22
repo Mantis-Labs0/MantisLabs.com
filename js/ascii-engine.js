@@ -32,6 +32,17 @@
     "MONO": 3
   };
 
+  // Smart focal source crops for portrait mobile screens (keeps each specimen large,
+  // centered, and unobstructed in the upper showcase stage; bypassed if dedicated
+  // vertical window.MANTIS_MOBILE_IMAGES are provided).
+  const MOBILE_CROPS = {
+    full_mantis:  { sx: 0.04, sy: 0.02, sw: 0.90, sh: 0.96 },
+    head_optics:  { sx: 0.05, sy: 0.00, sw: 0.62, sh: 1.00 },
+    arms_strike:  { sx: 0.30, sy: 0.02, sw: 0.68, sh: 0.96 },
+    thorax_wings: { sx: 0.14, sy: 0.00, sw: 0.72, sh: 1.00 },
+    abdomen_tail: { sx: 0.02, sy: 0.04, sw: 0.86, sh: 0.94 }
+  };
+
   function clamp(v, min, max) {
     return v < min ? min : v > max ? max : v;
   }
@@ -357,7 +368,10 @@
       this.stagePlane = options.stagePlane;
       this.cursorFrostEl = document.getElementById("cursor-frost");
       this.sections = options.sections;
-      this.imagesData = options.imagesData || [];
+      this.desktopImagesData = options.imagesData || [];
+      this.mobileImagesData = options.mobileImagesData || null;
+      this.imagesData = this.desktopImagesData;
+      this.usingMobileVerticalImages = false;
       this.onTelemetry = options.onTelemetry || function () {};
       this.onReady = options.onReady || function () {};
 
@@ -503,7 +517,14 @@
     }
 
     async loadAllImages() {
-      const promises = this.imagesData.map((item) => {
+      const isPortraitMobile = this.vw <= 768 && this.vh > this.vw;
+      this.usingMobileVerticalImages = Boolean(
+        isPortraitMobile && Array.isArray(this.mobileImagesData) && this.mobileImagesData.length === 5
+      );
+      const sourceList = this.usingMobileVerticalImages ? this.mobileImagesData : this.desktopImagesData;
+      this.imagesData = sourceList;
+
+      const promises = sourceList.map((item) => {
         return new Promise((resolve, reject) => {
           const img = new Image();
           img.onload = () => resolve({ meta: item, img });
@@ -515,19 +536,53 @@
     }
 
     cacheLayoutMetrics() {
-      this.sectionCenters = this.sections.map((el) => el.offsetTop + el.offsetHeight * 0.45);
+      const isPortraitMobile = this.vw <= 768 && this.vh > this.vw;
+      this.sectionCenters = this.sections.map((el) => {
+        if (isPortraitMobile) {
+          // On tall mobile sections, anchor transition near the upper showcase window
+          return el.offsetTop + Math.min(el.offsetHeight * 0.36, this.vh * 0.44);
+        }
+        return el.offsetTop + el.offsetHeight * 0.45;
+      });
       this.maxScroll = Math.max(1, document.documentElement.scrollHeight - this.vh);
     }
 
     getGridGeometry() {
+      const isPortraitMobile = this.vw <= 768 && this.vh > this.vw;
       const isMobile = this.vw < 640;
       const isTablet = this.vw >= 640 && this.vw < 960;
       const isMedium = this.vw >= 960 && this.vw < 1200;
 
+      const charAspect = 1.56;
+
+      if (isPortraitMobile) {
+        const cols = this.vw < 420 ? 104 : 118;
+        const maxParticles = this.vw < 420 ? 6000 : 7200;
+
+        if (this.usingMobileVerticalImages) {
+          // Dedicated vertical (9:16) mobile imagery fills portrait canvas cleanly
+          const imgAspect = 16 / 9;
+          const rows = Math.max(48, Math.round((cols * imgAspect) / charAspect));
+          const usableW = this.vw * 0.98;
+          const usableH = this.vh * 0.90;
+          const cellW = Math.min(usableW / cols, usableH / (rows * charAspect));
+          const cellH = cellW * charAspect;
+          return { cols, rows, cellW, cellH, maxParticles, isMobile: true, isPortraitMobile: true };
+        }
+
+        // Smart upper-stage framing for 16:9 images on portrait mobile (top ~44% showcase)
+        const stageAspect = 0.78;
+        const rows = Math.max(42, Math.round((cols * stageAspect) / charAspect));
+        const usableW = this.vw * 0.97;
+        const usableH = this.vh * 0.44;
+        const cellW = Math.min(usableW / cols, usableH / (rows * charAspect));
+        const cellH = cellW * charAspect;
+        return { cols, rows, cellW, cellH, maxParticles, isMobile: true, isPortraitMobile: true };
+      }
+
       const cols = isMobile ? 88 : isTablet ? 152 : isMedium ? 216 : 256;
       const maxParticles = isMobile ? 4200 : isTablet ? 9800 : 16800;
 
-      const charAspect = 1.56;
       const imgAspect = 756 / 1344;
       const rows = Math.max(32, Math.round((cols * imgAspect) / charAspect));
 
@@ -537,7 +592,7 @@
       const cellW = Math.min(usableW / cols, usableH / (rows * charAspect));
       const cellH = cellW * charAspect;
 
-      return { cols, rows, cellW, cellH, maxParticles, isMobile };
+      return { cols, rows, cellW, cellH, maxParticles, isMobile, isPortraitMobile: false };
     }
 
     /**
@@ -574,18 +629,30 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
-      this.tileCssW = geom.cellW * (geom.isMobile ? 1.26 : 1.48);
-      this.tileCssH = geom.cellH * (geom.isMobile ? 1.20 : 1.38);
+      this.tileCssW = geom.cellW * (geom.isMobile ? 1.34 : 1.48);
+      this.tileCssH = geom.cellH * (geom.isMobile ? 1.28 : 1.38);
     }
 
     sampleImageToFrame(img, meta, geom) {
-      const { cols, rows, cellW, cellH, maxParticles } = geom;
+      const { cols, rows, cellW, cellH, maxParticles, isPortraitMobile } = geom;
       this.offscreen.width = cols;
       this.offscreen.height = rows;
       this.offCtx.clearRect(0, 0, cols, rows);
       this.offCtx.imageSmoothingEnabled = true;
       this.offCtx.imageSmoothingQuality = "high";
-      this.offCtx.drawImage(img, 0, 0, cols, rows);
+
+      if (isPortraitMobile && !this.usingMobileVerticalImages) {
+        const crop = MOBILE_CROPS[meta.id] || { sx: 0, sy: 0, sw: 1, sh: 1 };
+        const srcW = img.naturalWidth || img.width || 1344;
+        const srcH = img.naturalHeight || img.height || 756;
+        this.offCtx.drawImage(
+          img,
+          srcW * crop.sx, srcH * crop.sy, srcW * crop.sw, srcH * crop.sh,
+          0, 0, cols, rows
+        );
+      } else {
+        this.offCtx.drawImage(img, 0, 0, cols, rows);
+      }
 
       const { data } = this.offCtx.getImageData(0, 0, cols, rows);
       const fg = [];
@@ -594,7 +661,14 @@
       const totalW = cols * cellW;
       const totalH = rows * cellH;
       const originX = -totalW * 0.5;
-      const originY = -totalH * 0.5 + 4;
+      // On portrait mobile without vertical assets, place specimen cleanly in the upper showcase
+      // right below the top bar so lower-half cards stay completely readable and unobstructed
+      let originY = -totalH * 0.5 + 4;
+      if (isPortraitMobile && !this.usingMobileVerticalImages) {
+        const topSafeY = -this.vh * 0.5 + 54;
+        const upperStageH = this.vh * 0.44;
+        originY = topSafeY + Math.max(0, (upperStageH - totalH) * 0.45);
+      }
 
       for (let row = 0; row < rows; row++) {
         for (let col = 0; col < cols; col++) {

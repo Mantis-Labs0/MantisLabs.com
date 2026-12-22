@@ -963,8 +963,8 @@ main#anatomy-scroll {
 
 @media (max-width: 768px) {
   :root {
-    --halo-strong: 0 1px 6px rgba(0, 0, 0, 0.92);
-    --halo-soft: 0 1px 4px rgba(0, 0, 0, 0.88);
+    --halo-strong: 0 2px 10px rgba(0, 0, 0, 0.96);
+    --halo-soft: 0 1px 6px rgba(0, 0, 0, 0.92);
   }
 
   .crt-scanlines,
@@ -978,10 +978,10 @@ main#anatomy-scroll {
   }
 
   .chrome-bar {
-    padding: 8px 12px;
+    padding: max(8px, env(safe-area-inset-top)) 12px 8px;
     font-size: 11px;
     gap: 6px;
-    background: rgba(10, 12, 10, 0.94);
+    background: rgba(10, 12, 10, 0.92);
   }
 
   .chrome-brand-group,
@@ -998,7 +998,7 @@ main#anatomy-scroll {
 
   .term-btn {
     font-size: 10.5px;
-    padding: 5px 8px;
+    padding: 6px 9px;
     gap: 4px;
     flex: 0 1 auto;
   }
@@ -1009,29 +1009,224 @@ main#anatomy-scroll {
     margin-left: auto;
   }
 
+  /* Compact non-overlapping mobile jump rail */
   .jump-rail {
-    right: 8px;
-    gap: 10px;
+    right: 7px;
+    gap: 11px;
   }
 
   .jump-dot .dot-label {
     display: none;
   }
 
+  .jump-dot .dot-node {
+    width: 7px;
+    height: 7px;
+  }
+
+  /* Mobile-only stage: top ~44svh showcases the mantis cleanly, bottom holds crisp readable copy */
   .specimen-section {
-    padding: 76px 16px;
+    min-height: 100svh;
+    align-items: flex-end;
+    padding: 44svh 28px 56px 16px;
+  }
+
+  .align-right,
+  .align-left {
+    justify-content: flex-start;
+  }
+
+  /* Mobile Hero: anchored cleanly in lower half below the full praying mantis showcase */
+  #hero {
+    min-height: 100svh;
+    align-items: flex-end;
+    padding: 48svh 26px 64px 16px;
+  }
+
+  #hero .section-inner {
+    justify-content: flex-start;
+  }
+
+  .hero-block {
+    width: 100%;
+    max-width: 100%;
+    text-align: left;
+    padding: 20px 18px;
+    border-radius: 14px;
+    background: linear-gradient(
+      180deg,
+      rgba(10, 12, 10, 0.28) 0%,
+      rgba(10, 12, 10, 0.84) 26%,
+      rgba(10, 12, 10, 0.94) 100%
+    );
+  }
+
+  .hero-title {
+    font-size: clamp(2.35rem, 10.5vw, 3.3rem);
+    line-height: 1.0;
+    letter-spacing: -0.03em;
+    margin-bottom: 12px;
+  }
+
+  .hero-tagline {
+    font-size: 0.98rem;
+    font-weight: 500;
+    line-height: 1.56;
+    margin-left: 0;
+    max-width: 100%;
+    color: #edf3ed;
+  }
+
+  /* Mobile readable borderless cards with strong lower dark veil */
+  .term-card {
+    width: 100%;
+    max-width: 100%;
+    padding: 20px 18px;
+    border-radius: 14px;
+    background: linear-gradient(
+      180deg,
+      rgba(10, 12, 10, 0.70) 0%,
+      rgba(10, 12, 10, 0.90) 24%,
+      rgba(10, 12, 10, 0.95) 100%
+    );
+  }
+
+  .term-card-header {
+    font-size: 11px;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+  }
+
+  .section-heading {
+    font-size: clamp(1.52rem, 6.4vw, 2.05rem);
+    line-height: 1.14;
+    margin-bottom: 12px;
+  }
+
+  .section-copy {
+    font-size: 0.95rem;
+    line-height: 1.58;
+    color: #e6ede6;
+    margin-bottom: 18px;
+  }
+
+  /* Keep 2x2 metric grid compact & legible on mobile */
+  .telemetry-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .metric-box {
+    background: rgba(18, 22, 18, 0.62);
+    padding: 11px 12px;
+  }
+
+  .metric-val {
+    font-size: 1.32rem;
+  }
+
+  .metric-lbl {
+    font-size: 10px;
+    letter-spacing: 0.05em;
   }
 
   .cap-grid,
-  .team-list,
-  .telemetry-grid {
+  .team-list {
     grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .cap-item,
+  .team-node {
+    background: rgba(18, 22, 18, 0.62);
+    padding: 13px 14px;
+  }
+
+  .cap-title {
+    font-size: 1.04rem;
+    margin-bottom: 5px;
+  }
+
+  .cap-desc {
+    font-size: 0.89rem;
+    line-height: 1.5;
+  }
+
+  /* Mobile Featured Projects */
+  .project-stack {
+    gap: 14px;
+  }
+
+  .project-card {
+    padding: 18px 16px;
+    border-radius: 12px;
+    background: linear-gradient(
+      180deg,
+      rgba(10, 12, 10, 0.78) 0%,
+      rgba(10, 12, 10, 0.93) 34%,
+      rgba(10, 12, 10, 0.96) 100%
+    );
+  }
+
+  .project-name {
+    font-size: 1.24rem;
+  }
+
+  .project-tag {
+    font-size: 10.5px;
+    padding: 3px 8px;
+  }
+
+  .project-summary {
+    font-size: 0.93rem;
+    line-height: 1.52;
+    margin-bottom: 10px;
+  }
+
+  .project-meta {
+    font-size: 11px;
+  }
+
+  /* Mobile Abdomen / Team & Contact */
+  #abdomen {
+    padding-top: 42svh;
+    padding-bottom: max(56px, env(safe-area-inset-bottom));
+  }
+
+  .abdomen-grid {
+    gap: 18px;
+  }
+
+  .team-name {
+    font-size: 1.04rem;
+  }
+
+  .team-role {
+    font-size: 11px;
+  }
+
+  .team-bio {
+    font-size: 0.88rem;
+  }
+
+  /* 16px input size prevents iOS Safari auto-zoom and improves Android readability */
+  .field-input,
+  .field-textarea,
+  .field-select {
+    font-size: 16px;
+    padding: 12px 13px;
+    background: rgba(16, 20, 16, 0.78);
+  }
+
+  .submit-btn {
+    min-height: 46px;
+    font-size: 13px;
   }
 }
 
 @media (max-width: 440px) {
   .chrome-bar {
-    padding: 7px 10px;
+    padding: max(7px, env(safe-area-inset-top)) 10px 7px;
   }
 
   .chrome-controls {
@@ -1040,7 +1235,7 @@ main#anatomy-scroll {
 
   .term-btn {
     font-size: 10px;
-    padding: 4px 7px;
+    padding: 5px 7px;
   }
 
   #btn-palette .btn-prefix {
