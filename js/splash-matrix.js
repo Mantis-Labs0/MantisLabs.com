@@ -69,9 +69,9 @@
       this.hasPixelMask = false;
       this.splashLayout = null;
 
-      // Smooth intensity sync with 10-line loader (0.58 -> 1.0)
-      this.targetIntensity = 0.58;
-      this.intensity = 0.58;
+      // Smooth intensity sync with 10-line loader (0.78 -> 1.0)
+      this.targetIntensity = 0.78;
+      this.intensity = 0.78;
 
       // Subtle desktop pointer resonance in the dark flanks
       this.pointerX = -9999;
@@ -157,7 +157,7 @@
 
     setProgress(normProgress) {
       const p = clamp(normProgress, 0, 1);
-      this.targetIntensity = 0.58 + p * 0.42;
+      this.targetIntensity = 0.78 + p * 0.22;
     }
 
     setSplashLayout(layout) {
@@ -178,10 +178,10 @@
       this.canvas.height = Math.max(1, Math.floor(this.vh * this.dpr));
       this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
-      // Monospace proportions matching the ASCII engine's 1.56 aspect feel
-      this.cellW = this.isMobile ? 15 : isTablet ? 18 : 20;
-      this.cellH = this.isMobile ? 20 : isTablet ? 23 : 25;
-      this.fontSize = this.isMobile ? 9.5 : isTablet ? 10.5 : 11.5;
+      // Tight, dense monospace grid for rich Matrix coverage (~3x glyph density)
+      this.cellW = this.isMobile ? 12 : isTablet ? 13 : 14;
+      this.cellH = this.isMobile ? 15 : isTablet ? 16 : 17;
+      this.fontSize = this.isMobile ? 10.5 : isTablet ? 11.5 : 12.5;
 
       this.cols = Math.max(12, Math.floor(this.vw / this.cellW));
       this.rows = Math.max(12, Math.floor(this.vh / this.cellH));
@@ -210,38 +210,38 @@
       for (let r = 0; r < this.rows; r++) {
         const y = this.offsetY + r * this.cellH + this.cellH * 0.5;
         const ny = y / Math.max(1, this.vh);
-        const vEdge = smoothstep(0.02, 0.14, ny) * smoothstep(0.99, 0.80, ny);
+        const vEdge = smoothstep(0.0, 0.05, ny) * smoothstep(1.0, 0.90, ny);
         if (vEdge <= 0.01) continue;
 
         for (let c = 0; c < this.cols; c++) {
           const x = this.offsetX + c * this.cellW + this.cellW * 0.5;
           const nx = x / Math.max(1, this.vw);
-          const hEdge = smoothstep(0.015, 0.11, nx) * smoothstep(0.985, 0.89, nx);
+          const hEdge = smoothstep(0.0, 0.04, nx) * smoothstep(1.0, 0.96, nx);
 
-          // Gentle radial framing falloff (works alongside .crt-vignette without double-dimming)
-          const dx = (x - cx) / Math.max(1, this.vw * 0.58);
-          const dy = (y - cy) / Math.max(1, this.vh * 0.60);
-          const radial = 1.0 - smoothstep(0.72, 1.28, Math.hypot(dx, dy)) * 0.34;
+          // Very gentle radial framing so the full background stays rich
+          const dx = (x - cx) / Math.max(1, this.vw * 0.62);
+          const dy = (y - cy) / Math.max(1, this.vh * 0.64);
+          const radial = 1.0 - smoothstep(0.85, 1.38, Math.hypot(dx, dy)) * 0.18;
 
           const mask = vEdge * hEdge * radial;
           if (mask <= 0.02) continue;
 
-          const isMacroNode = (c % 5 === 2) && (r % 4 === 1);
+          const isMacroNode = (c % 6 === 2) && (r % 5 === 1);
           if (isMacroNode) {
-            const a = 0.145 * mask;
+            const a = 0.42 * mask;
             lctx.strokeStyle = `rgba(110, 231, 183, ${a.toFixed(4)})`;
-            lctx.lineWidth = 0.8;
+            lctx.lineWidth = 0.9;
             lctx.beginPath();
-            lctx.moveTo(x - 3.4, y);
-            lctx.lineTo(x + 3.4, y);
-            lctx.moveTo(x, y - 3.4);
-            lctx.lineTo(x, y + 3.4);
+            lctx.moveTo(x - 3.6, y);
+            lctx.lineTo(x + 3.6, y);
+            lctx.moveTo(x, y - 3.6);
+            lctx.lineTo(x, y + 3.6);
             lctx.stroke();
           } else {
-            const a = 0.105 * mask;
+            const a = 0.26 * mask;
             lctx.fillStyle = `rgba(16, 185, 129, ${a.toFixed(4)})`;
             lctx.beginPath();
-            lctx.arc(x, y, 1.0, 0, Math.PI * 2);
+            lctx.arc(x, y, 1.05, 0, Math.PI * 2);
             lctx.fill();
           }
         }
@@ -324,12 +324,12 @@
       }
       sctx.putImageData(imgData, 0, 0);
 
-      // Multi-offset dilation (~12–16px CSS halo) + soft blur for organic breathing room
+      // Tight dilation (~8–10px CSS halo) so dense matrix hugs cleanly behind the mantis
       const dilated = document.createElement("canvas");
       dilated.width = mw;
       dilated.height = mh;
       const dctx = dilated.getContext("2d");
-      const r1 = this.isMobile ? 2.2 : 3.2;
+      const r1 = this.isMobile ? 1.6 : 2.2;
       const offsets = [
         [0, 0],
         [r1, 0], [-r1, 0], [0, r1], [0, -r1],
@@ -340,10 +340,10 @@
         dctx.drawImage(srcCanvas, offsets[i][0], offsets[i][1]);
       }
 
-      // Cross-browser smooth feathering (filter blur + half-res bilinear pass)
+      // Cross-browser smooth feathering
       mctx.save();
       if ("filter" in mctx) {
-        mctx.filter = this.isMobile ? "blur(3.5px)" : "blur(5.5px)";
+        mctx.filter = this.isMobile ? "blur(2.5px)" : "blur(3.8px)";
       }
       mctx.drawImage(dilated, 0, 0);
       mctx.restore();
@@ -359,7 +359,7 @@
 
     initStreams() {
       this.streams = [];
-      const activeRatio = this.isMobile ? 0.44 : 0.50;
+      const activeRatio = this.isMobile ? 0.88 : 0.94;
 
       for (let c = 0; c < this.cols; c++) {
         const h1 = hash(c * 19 + 7);
@@ -368,30 +368,46 @@
         const h4 = hash(c * 61 + 43);
         const h5 = hash(c * 79 + 53);
 
-        // Balanced column activation (avoid adjacent empty gaps or heavy clusters)
-        const enabled = ((c % 2 === 0 && h1 < activeRatio + 0.14) || (c % 2 === 1 && h1 < activeRatio - 0.10));
-        if (!enabled) continue;
+        if (h1 > activeRatio) continue;
 
-        const isMid = h2 > 0.54;
-        const trail = Math.floor((isMid ? 8 : 11) + h3 * (isMid ? 8 : 9));
-        const speed = isMid ? (2.8 + h4 * 2.5) : (1.35 + h4 * 1.65);
-        const gap = 5 + Math.floor(h5 * 14);
+        const isMid = h2 > 0.42;
+        const trail = Math.floor((isMid ? 14 : 18) + h3 * (isMid ? 12 : 14));
+        const speed = isMid ? (4.4 + h4 * 4.2) : (2.2 + h4 * 2.6);
+        const gap = 1 + Math.floor(h5 * 5);
         const totalCycle = this.rows + trail + gap;
 
-        // Subtle compound-eye amber-gold accent on ~15% of streams
-        const isAmber = h5 > 0.85;
+        // Compound-eye amber-gold accent on ~16% of streams
+        const isAmber = h5 > 0.84;
 
+        const y0 = -trail + hash(c * 97 + 11) * totalCycle;
         this.streams.push({
           col: c,
           isMid,
           isAmber,
-          y: -trail + hash(c * 97 + 11) * totalCycle,
+          y: y0,
           speed,
           trail,
           gap,
           seed: c * 137 + 19,
-          mutateRate: 0.45 + h2 * 0.9
+          mutateRate: 1.1 + h2 * 1.6
         });
+
+        // Add a second staggered stream in ~48% of columns for lush, continuous Matrix rain
+        if (h3 > 0.52) {
+          const trail2 = Math.floor(12 + h4 * 12);
+          const y1 = ((y0 + totalCycle * 0.52 + trail) % totalCycle) - trail;
+          this.streams.push({
+            col: c,
+            isMid: !isMid,
+            isAmber: h4 > 0.86,
+            y: y1,
+            speed: speed * (0.82 + h5 * 0.32),
+            trail: trail2,
+            gap: 2 + Math.floor(h2 * 5),
+            seed: (c * 251 + 71) & 0xffff,
+            mutateRate: 1.0 + h5 * 1.5
+          });
+        }
       }
     }
 
@@ -431,13 +447,13 @@
       ctx.drawImage(this.latticeCanvas, 0, 0, vw, vh);
       ctx.restore();
 
-      // 2. Render faint cascading monospace matrix streams
-      ctx.font = `600 ${this.fontSize}px "JetBrains Mono", ui-monospace, Menlo, monospace`;
+      // 2. Render dense cascading monospace matrix streams (calibrated for 50% CSS layer opacity)
+      ctx.font = `700 ${this.fontSize}px "JetBrains Mono", ui-monospace, Menlo, monospace`;
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
-      // Slow optical telemetry scan wave sweeping vertically every ~7.5s
-      const scanRow = ((this.elapsed * 0.135) % 1.25 - 0.12) * this.rows;
+      // Optical telemetry scan wave sweeping vertically every ~6.5s
+      const scanRow = ((this.elapsed * 0.155) % 1.25 - 0.12) * this.rows;
       const cx = vw * 0.5;
       const cy = vh * 0.5;
 
@@ -445,13 +461,13 @@
         const s = this.streams[i];
         s.y += s.speed * dt;
         if (s.y - s.trail > this.rows + s.gap) {
-          s.y = -2 - hash(s.seed + Math.floor(this.elapsed * 13)) * 10;
+          s.y = -1 - hash(s.seed + Math.floor(this.elapsed * 13)) * 6;
           s.seed = (s.seed + 73) & 0xffff;
         }
 
         const x = this.offsetX + s.col * this.cellW + this.cellW * 0.5;
         const nx = x / Math.max(1, vw);
-        const hEdge = smoothstep(0.01, 0.10, nx) * smoothstep(0.99, 0.90, nx);
+        const hEdge = smoothstep(0.0, 0.04, nx) * smoothstep(1.0, 0.96, nx);
         if (hEdge <= 0.01) continue;
 
         const headRow = Math.floor(s.y);
@@ -464,62 +480,62 @@
 
           const y = this.offsetY + r * this.cellH + this.cellH * 0.5;
           const ny = y / Math.max(1, vh);
-          const vEdge = smoothstep(0.015, 0.13, ny) * smoothstep(0.99, 0.78, ny);
+          const vEdge = smoothstep(0.0, 0.04, ny) * smoothstep(1.0, 0.90, ny);
           if (vEdge <= 0.01) continue;
 
-          // Soft radial spatial attenuation (crisper framing around mantis, softer corners)
-          const rdx = (x - cx) / Math.max(1, vw * 0.58);
-          const rdy = (y - cy) / Math.max(1, vh * 0.60);
-          const radial = 1.0 - smoothstep(0.75, 1.30, Math.hypot(rdx, rdy)) * 0.32;
+          // Minimal radial attenuation so matrix stays vivid across the full screen
+          const rdx = (x - cx) / Math.max(1, vw * 0.62);
+          const rdy = (y - cy) / Math.max(1, vh * 0.64);
+          const radial = 1.0 - smoothstep(0.85, 1.40, Math.hypot(rdx, rdy)) * 0.16;
 
           const normTrail = clamp(1.0 - distFromHead / s.trail, 0, 1);
-          const tailCurve = normTrail * normTrail;
+          const tailCurve = Math.pow(normTrail, 1.45);
           const isHead = distFromHead <= 0.95;
 
-          // Subtle optical scan wave boost
+          // Optical scan wave boost
           const scanDist = Math.abs(r - scanRow);
-          const scanLift = scanDist < 3.0 ? (1.0 - scanDist / 3.0) * 0.06 : 0;
+          const scanLift = scanDist < 3.5 ? (1.0 - scanDist / 3.5) * 0.16 : 0;
 
-          // Subtle desktop pointer resonance in the dark flanks
+          // Desktop pointer resonance in the dark flanks
           let cursorLift = 0;
           if (this.pointerEnergy > 0.01) {
             const pd = Math.hypot(x - this.pointerX, y - this.pointerY);
-            if (pd < 120) {
-              cursorLift = (1.0 - pd / 120) * 0.11 * this.pointerEnergy;
+            if (pd < 140) {
+              cursorLift = (1.0 - pd / 140) * 0.24 * this.pointerEnergy;
             }
           }
 
-          // Deterministic glyph + occasional calm bit-flip mutation
-          const flipStep = Math.floor(this.elapsed * s.mutateRate + (cursorLift > 0.02 ? this.elapsed * 3.5 : 0));
-          const mutateHash = hash(s.seed + r * 31 + (isHead ? flipStep : (flipStep >> 2)));
+          // Deterministic glyph + live Matrix character cycling
+          const flipStep = Math.floor(this.elapsed * s.mutateRate + (cursorLift > 0.02 ? this.elapsed * 4.5 : 0));
+          const mutateHash = hash(s.seed + r * 31 + (isHead ? flipStep : (flipStep >> 1)));
           const glyphIdx = Math.floor(mutateHash * GLYPH_COUNT);
           const ch = MATRIX_GLYPHS[glyphIdx];
 
           let alpha;
           if (isHead) {
-            alpha = (s.isMid ? 0.38 : 0.22) + scanLift + cursorLift;
+            alpha = (s.isMid ? 0.96 : 0.66) + scanLift + cursorLift;
           } else {
-            const baseMax = s.isMid ? 0.22 : 0.135;
-            alpha = (0.03 + baseMax * tailCurve) + scanLift * 0.75 + cursorLift * 0.75;
+            const baseMax = s.isMid ? 0.74 : 0.46;
+            alpha = (0.10 + baseMax * tailCurve) + scanLift * 0.8 + cursorLift * 0.8;
           }
 
-          alpha *= hEdge * vEdge * radial * this.intensity;
-          if (alpha < 0.012) continue;
+          alpha = Math.min(1.0, alpha * hEdge * vEdge * radial * this.intensity);
+          if (alpha < 0.02) continue;
 
-          // Exact splash mantis palette: emerald exoskeleton + rare compound-eye amber-gold
-          const nearEyeBand = ny > 0.24 && ny < 0.62;
-          const useAmber = s.isAmber || (isHead && nearEyeBand && s.isMid && (s.col % 11 === 0));
+          // Exact splash mantis palette: luminous emerald exoskeleton + compound-eye amber-gold
+          const nearEyeBand = ny > 0.22 && ny < 0.64;
+          const useAmber = s.isAmber || (isHead && nearEyeBand && s.isMid && (s.col % 9 === 0));
 
-          if (useAmber && (isHead || normTrail > 0.68)) {
+          if (useAmber && (isHead || normTrail > 0.62)) {
             if (isHead) {
-              ctx.fillStyle = `rgba(245, 194, 107, ${Math.min(0.42, alpha).toFixed(4)})`;
+              ctx.fillStyle = `rgba(255, 218, 138, ${alpha.toFixed(4)})`;
             } else {
-              ctx.fillStyle = `rgba(217, 155, 56, ${Math.min(0.25, alpha * 0.90).toFixed(4)})`;
+              ctx.fillStyle = `rgba(217, 155, 56, ${(alpha * 0.88).toFixed(4)})`;
             }
           } else if (isHead) {
             ctx.fillStyle = s.isMid
-              ? `rgba(110, 231, 183, ${Math.min(0.44, alpha).toFixed(4)})`
-              : `rgba(16, 185, 129, ${Math.min(0.28, alpha).toFixed(4)})`;
+              ? `rgba(180, 255, 222, ${alpha.toFixed(4)})`
+              : `rgba(52, 211, 153, ${alpha.toFixed(4)})`;
           } else if (normTrail > 0.55) {
             ctx.fillStyle = `rgba(16, 185, 129, ${alpha.toFixed(4)})`;
           } else {
