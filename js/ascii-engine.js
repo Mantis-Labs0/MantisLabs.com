@@ -36,9 +36,9 @@
   // centered, and unobstructed in the upper showcase stage; bypassed if dedicated
   // vertical window.MANTIS_MOBILE_IMAGES are provided).
   const MOBILE_CROPS = {
-    full_mantis:  { sx: 0.04, sy: 0.02, sw: 0.90, sh: 0.96 },
-    head_optics:  { sx: 0.05, sy: 0.00, sw: 0.62, sh: 1.00 },
-    arms_strike:  { sx: 0.30, sy: 0.02, sw: 0.68, sh: 0.96 },
+    full_mantis: { sx: 0.04, sy: 0.02, sw: 0.90, sh: 0.96 },
+    head_optics: { sx: 0.05, sy: 0.00, sw: 0.62, sh: 1.00 },
+    arms_strike: { sx: 0.30, sy: 0.02, sw: 0.68, sh: 0.96 },
     thorax_wings: { sx: 0.14, sy: 0.00, sw: 0.72, sh: 1.00 },
     abdomen_tail: { sx: 0.02, sy: 0.04, sw: 0.86, sh: 0.94 }
   };
@@ -307,14 +307,37 @@
       vec2 tangent = normalize(infNext - infBase + vec2(0.0001, 0.0));
       vec2 normal = vec2(-tangent.y, tangent.x);
 
-      float thickness = (aSwirl.y - 1.05) * (infA * 0.145);
-      float swirlDrift = sin(infTheta * 3.0 + aSwirl.x) * 14.0 * uDispersal;
+      // Organic, unbound thickness + stray wandering particles around the ∞ flow
+      float wanderRoll = fract(aExtra.z * 0.0173 + aSwirl.y * 0.6180339);
+      float gauss = (aSwirl.y - 1.05); // roughly [-0.6 .. +0.6]
+      float organicSpread = gauss * (infA * 0.28);
+
+      // Gentle curly drift along & across the ribbon so there is no rigid boundary
+      float curlX = sin(infTheta * 3.0 + aSwirl.x * 2.1 + uT * 2.4) * (infA * 0.09);
+      float curlY = cos(infTheta * 2.0 - aSwirl.x * 1.7 + uT * 2.1) * (infA * 0.09);
+
+      vec2 wanderOffset = vec2(0.0);
+      float wanderZ = 0.0;
+      if (wanderRoll > 0.86) {
+        // ~14% free-wandering particles drifting far out across the viewport
+        float driftAngle = aSwirl.x + uT * 1.35 * aSwirl.z + sin(aExtra.z * 0.13) * 1.4;
+        float driftDist = (0.34 + 0.68 * fract(aExtra.z * 0.043)) * infA * 1.55;
+        wanderOffset = vec2(cos(driftAngle) * driftDist * 1.15, sin(driftAngle) * driftDist * 0.92);
+        wanderZ = (fract(aExtra.z * 0.091) - 0.5) * 520.0;
+      } else if (wanderRoll > 0.66) {
+        // ~20% soft nebula halo particles loosening the outer edge of the ∞
+        float haloAngle = aSwirl.x * 1.7 - uT * 0.9 * aSwirl.z;
+        float haloDist = (0.14 + 0.34 * fract(aExtra.z * 0.029)) * infA;
+        wanderOffset = vec2(cos(haloAngle) * haloDist, sin(haloAngle) * haloDist);
+        wanderZ = (fract(aExtra.z * 0.071) - 0.5) * 280.0;
+      }
+
       vec3 infPos = vec3(
-        infBase + normal * (thickness + swirlDrift),
-        sin(infTheta * 2.0 + aSwirl.x * 0.5) * 145.0 + (aSwirl.y - 1.0) * 65.0
+        infBase + normal * organicSpread + vec2(curlX, curlY) + wanderOffset,
+        sin(infTheta * 2.0 + aSwirl.x * 0.5) * 165.0 + gauss * 110.0 + wanderZ
       );
 
-      // Smooth C2 transition: Splash -> crisp ∞ orbital glide (0.44..0.56) -> Main Mantis
+      // Smooth C2 transition: Splash -> unbound organic ∞ cloud -> Main Mantis
       vec3 leg1 = mix(aPosA, infPos, smootherstep(0.0, 0.46, uT));
       vec3 leg2 = mix(infPos, aPosB, smootherstep(0.54, 1.0, uT));
       pos = mix(leg1, leg2, smootherstep(0.42, 0.58, uT));
@@ -511,10 +534,10 @@
       this.splashImageData = options.splashImageData || null;
       this.imagesData = this.desktopImagesData;
       this.usingMobileVerticalImages = false;
-      this.onTelemetry = options.onTelemetry || function () {};
-      this.onReady = options.onReady || function () {};
-      this.onIntroReveal = options.onIntroReveal || function () {};
-      this.onIntroDone = options.onIntroDone || function () {};
+      this.onTelemetry = options.onTelemetry || function () { };
+      this.onReady = options.onReady || function () { };
+      this.onIntroReveal = options.onIntroReveal || function () { };
+      this.onIntroDone = options.onIntroDone || function () { };
 
       this.offscreen = document.createElement("canvas");
       this.offCtx = this.offscreen.getContext("2d", { willReadFrequently: true });
