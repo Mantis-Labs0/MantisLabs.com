@@ -26,8 +26,52 @@
     return [lerp(gold[0], green[0], u), lerp(gold[1], green[1], u), lerp(gold[2], green[2], u)];
   }
 
-  function applyAccentTheme(mode, progress) {
+  function applyAccentTheme(mode, progress, isLight, lightInk) {
     const root = document.documentElement.style;
+
+    if (isLight) {
+      if (lightInk === "EMERALD") {
+        // Rich botanical emerald accents paired with Emerald text option
+        root.setProperty("--green-deep", "#064e3b");
+        root.setProperty("--green-mid", "#047857");
+        root.setProperty("--green-neon", "#065f46");
+        root.setProperty("--green-peak", "#053d2e");
+        root.setProperty("--accent-tint", "rgba(6, 95, 70, 0.13)");
+        root.setProperty("--accent-glow", "rgba(6, 95, 70, 0.24)");
+        return;
+      }
+
+      // Ink Black text option: accents adapt cleanly to the active Light Mode ASCII palette
+      if (mode === "MONO→GOLD→GREEN") {
+        const deep = triRgb([34, 38, 34], [120, 53, 15], [6, 78, 59], progress);
+        const mid = triRgb([64, 70, 64], [146, 64, 14], [13, 98, 52], progress);
+        const neon = triRgb([24, 28, 24], [116, 48, 10], [6, 78, 59], progress);
+        const peak = triRgb([17, 20, 17], [92, 36, 8], [5, 60, 42], progress);
+
+        root.setProperty("--green-deep", `rgb(${deep[0]}, ${deep[1]}, ${deep[2]})`);
+        root.setProperty("--green-mid", `rgb(${mid[0]}, ${mid[1]}, ${mid[2]})`);
+        root.setProperty("--green-neon", `rgb(${neon[0]}, ${neon[1]}, ${neon[2]})`);
+        root.setProperty("--green-peak", `rgb(${peak[0]}, ${peak[1]}, ${peak[2]})`);
+        root.setProperty("--accent-tint", `rgba(${deep[0]}, ${deep[1]}, ${deep[2]}, 0.11)`);
+        root.setProperty("--accent-glow", `rgba(${deep[0]}, ${deep[1]}, ${deep[2]}, 0.22)`);
+      } else if (mode === "MONO") {
+        root.setProperty("--green-deep", "#222622");
+        root.setProperty("--green-mid", "#464c46");
+        root.setProperty("--green-neon", "#181c18");
+        root.setProperty("--green-peak", "#111411");
+        root.setProperty("--accent-tint", "rgba(24, 28, 24, 0.10)");
+        root.setProperty("--accent-glow", "rgba(24, 28, 24, 0.20)");
+      } else {
+        root.setProperty("--green-deep", "#064e3b");
+        root.setProperty("--green-mid", "#0f7640");
+        root.setProperty("--green-neon", "#065f46");
+        root.setProperty("--green-peak", "#053d2e");
+        root.setProperty("--accent-tint", "rgba(6, 95, 70, 0.12)");
+        root.setProperty("--accent-glow", "rgba(6, 95, 70, 0.22)");
+      }
+      return;
+    }
+
     if (mode === "MONO→GOLD→GREEN") {
       const deep = triRgb([46, 50, 46], [120, 62, 12], [20, 83, 45], progress);
       const mid = triRgb([156, 163, 156], [217, 134, 18], [34, 197, 94], progress);
@@ -209,6 +253,10 @@
     const jumpDots = Array.from(document.querySelectorAll(".jump-dot"));
     const anchorLinks = Array.from(document.querySelectorAll('a[href^="#"]'));
 
+    const themeBtn = document.getElementById("btn-theme");
+    const themeLabel = document.getElementById("val-theme");
+    const inkBtn = document.getElementById("btn-ink");
+    const inkLabel = document.getElementById("val-ink");
     const paletteBtn = document.getElementById("btn-palette");
     const paletteLabel = document.getElementById("val-palette");
     const scatterBtn = document.getElementById("btn-scatter");
@@ -218,13 +266,25 @@
     const scrollReadout = document.getElementById("scroll-readout");
     const glider = createJumpGlider();
 
+    let isLightMode = false;
+    let lightInk = "EMERALD"; // "EMERALD" | "BLACK"
     let paletteIdx = 0;
     let scatterIdx = 0;
     let lastActiveSection = -1;
     let lastAccentProgress = -1;
     let lastScrollTxt = "";
 
-    applyAccentTheme(PALETTES[0], 0);
+    function syncThemeClasses() {
+      const rootEl = document.documentElement;
+      rootEl.classList.toggle("light-mode", isLightMode);
+      rootEl.classList.toggle("ink-emerald", isLightMode && lightInk === "EMERALD");
+      rootEl.classList.toggle("ink-black", isLightMode && lightInk === "BLACK");
+      if (themeLabel) themeLabel.textContent = isLightMode ? "LIGHT" : "DARK";
+      if (inkLabel) inkLabel.textContent = lightInk;
+    }
+
+    syncThemeClasses();
+    applyAccentTheme(PALETTES[0], 0, isLightMode, lightInk);
 
     const engine = new window.MantisAsciiEngine({
       canvas,
@@ -245,7 +305,7 @@
         const currentMode = PALETTES[paletteIdx];
         if (currentMode === "MONO→GOLD→GREEN" && Math.abs(t.colorProgress - lastAccentProgress) > 0.008) {
           lastAccentProgress = t.colorProgress;
-          applyAccentTheme(currentMode, t.colorProgress);
+          applyAccentTheme(currentMode, t.colorProgress, isLightMode, lightInk);
         }
 
         if (t.activeSectionIndex !== lastActiveSection) {
@@ -266,6 +326,27 @@
 
     const snapLock = initSectionSnapLock(engine, sections, glider);
 
+    if (themeBtn) {
+      themeBtn.addEventListener("click", () => {
+        isLightMode = !isLightMode;
+        syncThemeClasses();
+        engine.setLightMode(isLightMode);
+        lastAccentProgress = -1;
+        const ratio = Math.min(1, Math.max(0, engine.currentProgress / Math.max(1, engine.frames.length - 1)));
+        applyAccentTheme(PALETTES[paletteIdx], ratio, isLightMode, lightInk);
+      });
+    }
+
+    if (inkBtn) {
+      inkBtn.addEventListener("click", () => {
+        lightInk = lightInk === "EMERALD" ? "BLACK" : "EMERALD";
+        syncThemeClasses();
+        lastAccentProgress = -1;
+        const ratio = Math.min(1, Math.max(0, engine.currentProgress / Math.max(1, engine.frames.length - 1)));
+        applyAccentTheme(PALETTES[paletteIdx], ratio, isLightMode, lightInk);
+      });
+    }
+
     if (paletteBtn) {
       paletteBtn.addEventListener("click", () => {
         paletteIdx = (paletteIdx + 1) % PALETTES.length;
@@ -274,7 +355,7 @@
         engine.setPaletteMode(mode);
         lastAccentProgress = -1;
         const ratio = Math.min(1, Math.max(0, engine.currentProgress / Math.max(1, engine.frames.length - 1)));
-        applyAccentTheme(mode, ratio);
+        applyAccentTheme(mode, ratio, isLightMode, lightInk);
       });
     }
 

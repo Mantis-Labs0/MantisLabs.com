@@ -87,6 +87,7 @@
   uniform float uScatterScale;
   uniform float uColorProgress;
   uniform int uPaletteMode;
+  uniform int uLightMode;
   uniform vec2 uTilt;
   uniform vec2 uCursorPx;
   uniform vec2 uCursorVel;
@@ -109,7 +110,72 @@
     return mix(c2, c3, x - 2.0);
   }
 
-  vec3 getPaletteColor(bool isFg, float shade, int mode, float prog) {
+  vec3 getPaletteColor(bool isFg, float shade, int mode, float prog, int lightMode) {
+    if (lightMode == 1) {
+      // Light mode on off-white (#f4f2ec): higher glyph density (shade -> 1) maps to
+      // deeper ink tones so dark-grey / bronze / emerald mantis pops like fine print etching.
+      vec3 lightCharcoalFg = sample4(
+        vec3(114.0, 120.0, 114.0) / 255.0,
+        vec3(74.0, 80.0, 74.0) / 255.0,
+        vec3(42.0, 46.0, 42.0) / 255.0,
+        vec3(18.0, 21.0, 18.0) / 255.0,
+        shade
+      );
+      vec3 lightStoneBg = sample4(
+        vec3(206.0, 208.0, 200.0) / 255.0,
+        vec3(178.0, 181.0, 173.0) / 255.0,
+        vec3(146.0, 150.0, 142.0) / 255.0,
+        vec3(118.0, 122.0, 115.0) / 255.0,
+        shade
+      );
+      vec3 lightGoldFg = sample4(
+        vec3(186.0, 124.0, 42.0) / 255.0,
+        vec3(154.0, 78.0, 14.0) / 255.0,
+        vec3(112.0, 46.0, 8.0) / 255.0,
+        vec3(66.0, 24.0, 4.0) / 255.0,
+        shade
+      );
+      vec3 lightGoldBg = sample4(
+        vec3(212.0, 202.0, 184.0) / 255.0,
+        vec3(184.0, 168.0, 142.0) / 255.0,
+        vec3(152.0, 132.0, 104.0) / 255.0,
+        vec3(122.0, 102.0, 76.0) / 255.0,
+        shade
+      );
+      vec3 lightGreenFg = sample4(
+        vec3(44.0, 138.0, 82.0) / 255.0,
+        vec3(21.0, 112.0, 58.0) / 255.0,
+        vec3(13.0, 78.0, 41.0) / 255.0,
+        vec3(6.0, 46.0, 24.0) / 255.0,
+        shade
+      );
+
+      if (mode == 1) {
+        return isFg ? lightGreenFg : lightStoneBg;
+      }
+      if (mode == 2) {
+        return isFg ? lightGreenFg : sample4(
+          vec3(186.0, 206.0, 192.0) / 255.0,
+          vec3(142.0, 176.0, 152.0) / 255.0,
+          vec3(96.0, 142.0, 112.0) / 255.0,
+          vec3(54.0, 108.0, 74.0) / 255.0,
+          shade
+        );
+      }
+      if (mode == 3) {
+        return isFg ? lightCharcoalFg : lightStoneBg;
+      }
+
+      // Mode 0 in Light Mode: Dark Grey Mantis -> Deep Bronze/Amber -> Deep Botanical Emerald
+      vec3 mono = isFg ? lightCharcoalFg : lightStoneBg;
+      vec3 gold = isFg ? lightGoldFg : lightGoldBg;
+      vec3 green = isFg ? lightGreenFg : lightStoneBg;
+      if (prog <= 0.5) {
+        return mix(mono, gold, smoothstep(0.0, 1.0, prog * 2.0));
+      }
+      return mix(gold, green, smoothstep(0.0, 1.0, (prog - 0.5) * 2.0));
+    }
+
     vec3 greenFg = sample4(
       vec3(20.0, 83.0, 45.0) / 255.0,
       vec3(34.0, 197.0, 94.0) / 255.0,
@@ -288,7 +354,7 @@
     float u1 = (glyphIdx + 0.98) / uTotalGlyphs;
     vUv = vec2(mix(u0, u1, localUv.x), localUv.y);
 
-    vColor = getPaletteColor(isFg, shade, uPaletteMode, uColorProgress);
+    vColor = getPaletteColor(isFg, shade, uPaletteMode, uColorProgress, uLightMode);
     vAlpha = clamp(fade * clamp(proj, 0.3, 1.05), 0.0, 1.0);
   }
   `;
@@ -374,6 +440,7 @@
 
       this.paletteMode = "MONO→GOLD→GREEN";
       this.scatterMode = "HIGH";
+      this.lightMode = false;
 
       this.decodedImages = [];
       this.frames = [];
@@ -469,6 +536,7 @@
         uScatterScale: gl.getUniformLocation(this.program, "uScatterScale"),
         uColorProgress: gl.getUniformLocation(this.program, "uColorProgress"),
         uPaletteMode: gl.getUniformLocation(this.program, "uPaletteMode"),
+        uLightMode: gl.getUniformLocation(this.program, "uLightMode"),
         uTilt: gl.getUniformLocation(this.program, "uTilt"),
         uCursorPx: gl.getUniformLocation(this.program, "uCursorPx"),
         uCursorVel: gl.getUniformLocation(this.program, "uCursorVel"),
@@ -817,6 +885,17 @@
       this.scatterMode = mode;
     }
 
+    setLightMode(isLight) {
+      this.lightMode = Boolean(isLight);
+      if (this.useWebGL && this.gl) {
+        if (this.lightMode) {
+          this.gl.clearColor(244 / 255, 242 / 255, 236 / 255, 1.0); // #f4f2ec off-white
+        } else {
+          this.gl.clearColor(10 / 255, 12 / 255, 10 / 255, 1.0); // #0a0c0a void dark
+        }
+      }
+    }
+
     resizeCanvas() {
       this.vw = window.innerWidth;
       this.vh = window.innerHeight;
@@ -1031,6 +1110,7 @@
         gl.uniform1f(u.uScatterScale, scatterScale);
         gl.uniform1f(u.uColorProgress, colorProgress);
         gl.uniform1i(u.uPaletteMode, PALETTE_ID[this.paletteMode] ?? 0);
+        gl.uniform1i(u.uLightMode, this.lightMode ? 1 : 0);
         gl.uniform2f(u.uTilt, 0.0, 0.0);
         gl.uniform2f(u.uCursorPx, this.cursorX, this.cursorY);
         gl.uniform2f(u.uCursorVel, this.cursorVelX, this.cursorVelY);
@@ -1047,7 +1127,7 @@
         const ctx = this.ctx2d;
         const frame = this.frames[Math.round(clamped)];
         activeCount = frame.particles.length;
-        ctx.fillStyle = "#0a0c0a";
+        ctx.fillStyle = this.lightMode ? "#f4f2ec" : "#0a0c0a";
         ctx.fillRect(0, 0, this.vw, this.vh);
         ctx.font = `600 ${Math.max(7, Math.round(frame.cellH))}px "JetBrains Mono", monospace`;
         ctx.textAlign = "center";
@@ -1056,7 +1136,9 @@
         const cy = this.vh * 0.5;
         for (let i = 0; i < frame.particles.length; i += 2) {
           const p = frame.particles[i];
-          ctx.fillStyle = p.green ? "#39ff14" : "#6c736c";
+          ctx.fillStyle = this.lightMode
+            ? (p.green ? "#222622" : "#a8aba4")
+            : (p.green ? "#39ff14" : "#6c736c");
           ctx.fillText(ATLAS_GLYPHS[p.glyphIdx], cx + p.x, cy + p.y);
         }
       }

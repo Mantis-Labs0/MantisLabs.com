@@ -419,7 +419,7 @@ main#anatomy-scroll {
   font-weight: 900;
   line-height: 0.94;
   letter-spacing: -0.038em;
-  color: #ffffff;
+  color: var(--text-primary);
   text-shadow: var(--halo-strong);
   margin-bottom: 18px;
 }
@@ -518,7 +518,7 @@ main#anatomy-scroll {
   letter-spacing: -0.028em;
   line-height: 1.08;
   margin-bottom: 16px;
-  color: #ffffff;
+  color: var(--text-primary);
   text-shadow: var(--halo-strong);
 }
 
@@ -608,7 +608,7 @@ main#anatomy-scroll {
 .cap-title {
   font-size: 1.15rem;
   font-weight: 800;
-  color: #ffffff;
+  color: var(--text-primary);
   text-shadow: var(--halo-soft);
   margin-bottom: 8px;
 }
@@ -681,7 +681,7 @@ main#anatomy-scroll {
   font-size: clamp(1.5rem, 2.1vw, 1.95rem);
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: #ffffff;
+  color: var(--text-primary);
   text-shadow: var(--halo-strong);
 }
 
@@ -701,7 +701,7 @@ main#anatomy-scroll {
   font-size: clamp(1.04rem, 1.28vw, 1.2rem);
   font-weight: 600;
   line-height: 1.56;
-  color: #edf3ed;
+  color: var(--text-secondary);
   text-shadow: var(--halo-strong);
   margin-bottom: 14px;
 }
@@ -758,7 +758,7 @@ main#anatomy-scroll {
 .team-name {
   font-weight: 800;
   font-size: 1.12rem;
-  color: #ffffff;
+  color: var(--text-primary);
   text-shadow: var(--halo-soft);
 }
 
@@ -1191,6 +1191,217 @@ main#anatomy-scroll {
   }
 
   #btn-palette .btn-prefix {
+    display: none;
+  }
+}
+
+/* ---------- Light Mode (Off-White Editorial Ground · Dark Grey Mantis · Black / Emerald Text Option) ---------- */
+
+.ink-toggle-btn {
+  display: none;
+}
+
+html.light-mode .ink-toggle-btn {
+  display: inline-flex;
+}
+
+html.light-mode {
+  --bg-void: #f4f2ec;
+  --grey-light: #7c827c;
+  --halo-strong: 0 1px 14px rgba(244, 242, 236, 0.96), 0 0 26px rgba(244, 242, 236, 0.92);
+  --halo-soft: 0 1px 10px rgba(244, 242, 236, 0.94);
+}
+
+/* Text Ink Option 1: Emerald Green */
+html.light-mode.ink-emerald {
+  --text-primary: #064e3b;
+  --text-secondary: #14532d;
+  --text-muted: #2d6a4f;
+}
+
+/* Text Ink Option 2: Crisp Ink Black */
+html.light-mode.ink-black {
+  --text-primary: #111411;
+  --text-secondary: #2c312c;
+  --text-muted: #586058;
+}
+
+html.light-mode .crt-scanlines {
+  display: none;
+}
+
+html.light-mode .crt-vignette {
+  background: radial-gradient(
+    ellipse at center,
+    rgba(244, 242, 236, 0) 60%,
+    rgba(226, 223, 214, 0.42) 100%
+  );
+}
+
+html.light-mode .chrome-bar {
+  background: rgba(244, 242, 236, 0.92);
+  border-color: rgba(20, 24, 20, 0.10);
+}
+
+html.light-mode .term-btn {
+  background: rgba(20, 24, 20, 0.055);
+  border-color: rgba(20, 24, 20, 0.14);
+  color: var(--text-secondary);
+}
+
+html.light-mode .term-btn:hover {
+  background: rgba(20, 24, 20, 0.10);
+  border-color: var(--green-mid);
+  color: var(--text-primary);
+}
+
+html.light-mode .specimen-pill {
+  background: var(--accent-tint);
+  color: var(--green-peak);
+}
+
+html.light-mode .jump-dot .dot-label {
+  background: rgba(244, 242, 236, 0.92);
+  color: var(--text-secondary);
+}
+
+html.light-mode .jump-dot .dot-node {
+  background: rgba(244, 242, 236, 0.95);
+  border-color: rgba(20, 24, 20, 0.35);
+}
+
+html.light-mode .hero-block {
+  background: radial-gradient(
+    ellipse at 76% 36%,
+    rgba(244, 242, 236, 0.86) 0%,
+    rgba(244, 242, 236, 0.50) 62%,
+    rgba(244, 242, 236, 0) 100%
+  );
+}
+
+html.light-mode .term-card {
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(244, 242, 236, 0.88) 0%,
+    rgba(244, 242, 236, 0.58) 68%,
+    rgba(244, 242, 236, 0) 100%
+  );
+}
+
+html.light-mode .project-card {
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(244, 242, 236, 0.90) 0%,
+    rgba(244, 242, 236, 0.62) 72%,
+    rgba(244, 242, 236, 0) 100%
+  );
+}
+
+html.light-mode .project-card:hover {
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(232, 236, 228, 0.92) 0%,
+    rgba(244, 242, 236, 0.68) 76%,
+    rgba(244, 242, 236, 0) 100%
+  );
+}
+
+html.light-mode .metric-box,
+html.light-mode .cap-item,
+html.light-mode .team-node {
+  background: rgba(20, 24, 20, 0.048);
+}
+
+html.light-mode .team-node.open-slot {
+  background: rgba(20, 24, 20, 0.03);
+}
+
+html.light-mode .open-slot .team-badge {
+  background: rgba(20, 24, 20, 0.08);
+  color: var(--text-muted);
+}
+
+html.light-mode .field-input,
+html.light-mode .field-textarea,
+html.light-mode .field-select {
+  background: rgba(20, 24, 20, 0.055);
+  border-bottom-color: rgba(20, 24, 20, 0.24);
+  color: var(--text-primary);
+}
+
+html.light-mode .field-input:focus,
+html.light-mode .field-textarea:focus,
+html.light-mode .field-select:focus {
+  background: rgba(255, 255, 255, 0.72);
+  border-bottom-color: var(--green-neon);
+}
+
+html.light-mode .submit-btn {
+  background: var(--accent-tint);
+  color: var(--green-peak);
+}
+
+html.light-mode .submit-btn:hover {
+  background: var(--accent-glow);
+  color: var(--text-primary);
+}
+
+html.light-mode .terminal-output {
+  background: rgba(20, 24, 20, 0.07);
+  color: var(--text-primary);
+}
+
+@media (max-width: 768px) {
+  html.light-mode .hero-block {
+    background: linear-gradient(
+      180deg,
+      rgba(244, 242, 236, 0.34) 0%,
+      rgba(244, 242, 236, 0.90) 26%,
+      rgba(244, 242, 236, 0.98) 100%
+    );
+  }
+
+  html.light-mode .hero-tagline,
+  html.light-mode .section-copy {
+    color: var(--text-secondary);
+  }
+
+  html.light-mode .term-card {
+    background: linear-gradient(
+      180deg,
+      rgba(244, 242, 236, 0.74) 0%,
+      rgba(244, 242, 236, 0.94) 24%,
+      rgba(244, 242, 236, 0.98) 100%
+    );
+  }
+
+  html.light-mode .project-card {
+    background: linear-gradient(
+      180deg,
+      rgba(244, 242, 236, 0.82) 0%,
+      rgba(244, 242, 236, 0.95) 34%,
+      rgba(244, 242, 236, 0.98) 100%
+    );
+  }
+
+  html.light-mode .metric-box,
+  html.light-mode .cap-item,
+  html.light-mode .team-node {
+    background: rgba(232, 230, 222, 0.78);
+  }
+
+  html.light-mode .field-input,
+  html.light-mode .field-textarea,
+  html.light-mode .field-select {
+    background: rgba(255, 255, 255, 0.78);
+  }
+
+  html.light-mode .chrome-bar {
+    background: rgba(244, 242, 236, 0.96);
+  }
+
+  /* Keep compact mobile controls clean even when Light Mode adds TEXT button */
+  html.light-mode .btn-prefix {
     display: none;
   }
 }
