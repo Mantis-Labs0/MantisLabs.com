@@ -294,47 +294,60 @@
       float cosT = cos(infTheta);
       float denom = 1.0 + sinT * sinT;
 
-      // Responsive infinity scale (wide figure-8 on desktop, crisp balanced figure-8 on mobile)
-      float infA = min(uViewport.x * 0.37, uViewport.y * 0.45);
-      vec2 infBase = vec2(infA * cosT / denom, infA * sinT * cosT / denom);
+      // Responsive infinity scale & orientation:
+      //  - Landscape desktop: wide horizontal ∞
+      //  - Portrait mobile / Android: tall vertical figure-8 infinity filling vertical screen
+      bool isPortrait = uViewport.y > uViewport.x;
+      float infA = isPortrait
+        ? min(uViewport.y * 0.34, uViewport.x * 0.72)
+        : min(uViewport.x * 0.37, uViewport.y * 0.45);
+
+      vec2 infBase = isPortrait
+        ? vec2(infA * sinT * cosT / denom * 1.24, infA * cosT / denom)
+        : vec2(infA * cosT / denom, infA * sinT * cosT / denom);
 
       // Compute smooth ribbon width perpendicular to the infinity curve + organic 3D twist
       float eps = 0.02;
       float sinN = sin(infTheta + eps);
       float cosN = cos(infTheta + eps);
       float denN = 1.0 + sinN * sinN;
-      vec2 infNext = vec2(infA * cosN / denN, infA * sinN * cosN / denN);
+      vec2 infNext = isPortrait
+        ? vec2(infA * sinN * cosN / denN * 1.24, infA * cosN / denN)
+        : vec2(infA * cosN / denN, infA * sinN * cosN / denN);
       vec2 tangent = normalize(infNext - infBase + vec2(0.0001, 0.0));
       vec2 normal = vec2(-tangent.y, tangent.x);
 
       // Organic, unbound thickness + stray wandering particles around the ∞ flow
       float wanderRoll = fract(aExtra.z * 0.0173 + aSwirl.y * 0.6180339);
       float gauss = (aSwirl.y - 1.05); // roughly [-0.6 .. +0.6]
-      float organicSpread = gauss * (infA * 0.28);
+      float organicSpread = gauss * (infA * (isPortrait ? 0.21 : 0.28));
 
       // Gentle curly drift along & across the ribbon so there is no rigid boundary
-      float curlX = sin(infTheta * 3.0 + aSwirl.x * 2.1 + uT * 2.4) * (infA * 0.09);
-      float curlY = cos(infTheta * 2.0 - aSwirl.x * 1.7 + uT * 2.1) * (infA * 0.09);
+      float curlAmp = infA * (isPortrait ? 0.065 : 0.09);
+      float curlX = sin(infTheta * 3.0 + aSwirl.x * 2.1 + uT * 2.4) * curlAmp;
+      float curlY = cos(infTheta * 2.0 - aSwirl.x * 1.7 + uT * 2.1) * curlAmp;
 
       vec2 wanderOffset = vec2(0.0);
       float wanderZ = 0.0;
       if (wanderRoll > 0.86) {
-        // ~14% free-wandering particles drifting far out across the viewport
+        // ~14% free-wandering particles drifting organically across the viewport
         float driftAngle = aSwirl.x + uT * 1.35 * aSwirl.z + sin(aExtra.z * 0.13) * 1.4;
-        float driftDist = (0.34 + 0.68 * fract(aExtra.z * 0.043)) * infA * 1.55;
-        wanderOffset = vec2(cos(driftAngle) * driftDist * 1.15, sin(driftAngle) * driftDist * 0.92);
-        wanderZ = (fract(aExtra.z * 0.091) - 0.5) * 520.0;
+        float driftDist = (0.28 + 0.62 * fract(aExtra.z * 0.043)) * infA * (isPortrait ? 0.95 : 1.55);
+        wanderOffset = isPortrait
+          ? vec2(cos(driftAngle) * driftDist * 0.72, sin(driftAngle) * driftDist * 1.25)
+          : vec2(cos(driftAngle) * driftDist * 1.15, sin(driftAngle) * driftDist * 0.92);
+        wanderZ = (fract(aExtra.z * 0.091) - 0.5) * 480.0;
       } else if (wanderRoll > 0.66) {
         // ~20% soft nebula halo particles loosening the outer edge of the ∞
         float haloAngle = aSwirl.x * 1.7 - uT * 0.9 * aSwirl.z;
-        float haloDist = (0.14 + 0.34 * fract(aExtra.z * 0.029)) * infA;
+        float haloDist = (0.12 + 0.28 * fract(aExtra.z * 0.029)) * infA * (isPortrait ? 0.82 : 1.0);
         wanderOffset = vec2(cos(haloAngle) * haloDist, sin(haloAngle) * haloDist);
-        wanderZ = (fract(aExtra.z * 0.071) - 0.5) * 280.0;
+        wanderZ = (fract(aExtra.z * 0.071) - 0.5) * 260.0;
       }
 
       vec3 infPos = vec3(
         infBase + normal * organicSpread + vec2(curlX, curlY) + wanderOffset,
-        sin(infTheta * 2.0 + aSwirl.x * 0.5) * 165.0 + gauss * 110.0 + wanderZ
+        sin(infTheta * 2.0 + aSwirl.x * 0.5) * (isPortrait ? 190.0 : 165.0) + gauss * 105.0 + wanderZ
       );
 
       // Smooth C2 transition: Splash -> unbound organic ∞ cloud -> Main Mantis
@@ -437,7 +450,7 @@
       vec3 infColor = gLoop <= 0.5
         ? mix(infEmerald, infGold, smoothstep(0.0, 1.0, gLoop * 2.0))
         : mix(infGold, infSilver, smoothstep(0.0, 1.0, (gLoop - 0.5) * 2.0));
-      infColor *= (0.68 + 0.42 * shade);
+      infColor *= (0.76 + 0.44 * shade);
 
       vec3 col1 = mix(aSplashColor.rgb, infColor, smootherstep(0.0, 0.46, uT));
       vec3 col2 = mix(infColor, baseColor, smootherstep(0.54, 1.0, uT));
