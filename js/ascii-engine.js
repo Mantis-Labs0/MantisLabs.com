@@ -78,7 +78,7 @@
   layout(location = 2) in vec3 aMetaA;   // x: glyphIdx, y: shade [0..1], z: isGreen [0|1]
   layout(location = 3) in vec3 aMetaB;
   layout(location = 4) in vec4 aSwirl;   // x: baseAngle, y: radialFactor, z: swirlDir, w: zBurstA
-  layout(location = 5) in vec4 aExtra;   // x: zBurstB, y: fadeMode (-1,0,1), z: seed, w: unused
+  layout(location = 5) in vec4 aExtra;   // x: zBurstB, y: fadeMode (-1,0,1), z: seed, w: edgeFade
   layout(location = 6) in vec4 aSplashColor; // rgb: emerald/OG-eye splash color, a: 1.0 if splash
 
   uniform vec2 uViewport;
@@ -445,7 +445,8 @@
     } else {
       vColor = baseColor;
     }
-    vAlpha = clamp(fade * clamp(proj, 0.3, 1.05), 0.0, 1.0);
+    float edgeAlpha = aExtra.w > 0.001 ? aExtra.w : 1.0;
+    vAlpha = clamp(fade * edgeAlpha * clamp(proj, 0.3, 1.05), 0.0, 1.0);
   }
   `;
 
@@ -772,10 +773,13 @@
       const imgAspect = 756 / 1344;
       const rows = Math.max(32, Math.round((cols * imgAspect) / charAspect));
 
-      const usableW = this.vw * (isMobile ? 0.98 : 0.97);
-      const usableH = this.vh * 0.92;
-
-      const cellW = Math.min(usableW / cols, usableH / (rows * charAspect));
+      // Full-bleed cover fit (clamped to 1.18x contain on ultra-wides) so images never end
+      // in an abrupt floating rectangle inside the viewport
+      const containW = this.vw / cols;
+      const containH = this.vh / (rows * charAspect);
+      const containCell = Math.min(containW, containH);
+      const coverCell = Math.max(containW, containH);
+      const cellW = Math.min(coverCell * 1.02, containCell * 1.18);
       const cellH = cellW * charAspect;
 
       return { cols, rows, cellW, cellH, maxParticles, isMobile, isPortraitMobile: false };
@@ -857,7 +861,11 @@
       }
 
       for (let row = 0; row < rows; row++) {
+        const ny = row / Math.max(1, rows - 1);
+        const edgeY = Math.min(ny, 1 - ny);
         for (let col = 0; col < cols; col++) {
+          const nx = col / Math.max(1, cols - 1);
+          const edgeX = Math.min(nx, 1 - nx);
           const idx = (row * cols + col) * 4;
           const r = data[idx];
           const g = data[idx + 1];
@@ -866,15 +874,35 @@
           const rawLum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
           const green = this.usingMobileVerticalImages ? isMobileSubject(r, g, b) : isGreenSubject(r, g, b);
 
-          if (!green && rawLum < 0.082) continue;
-          if (green && rawLum < 0.025) continue;
+          if (!green && rawLum < 0.095) continue;
+          if (green && rawLum < 0.028) continue;
 
-          const lum = Math.pow(rawLum, 0.82);
+          // Smooth perimeter fade so background bokeh & exiting limbs dissolve seamlessly
+          // into the canvas background instead of ending in a hard cut
+          const fadeMargin = green ? 0.08 : 0.16;
+          const fx = clamp(edgeX / fadeMargin, 0, 1);
+          const fy = clamp(edgeY / fadeMargin, 0, 1);
+          const sx = fx * fx * (3 - 2 * fx);
+          const sy = fy * fy * (3 - 2 * fy);
+          let edgeFade = sx * sy;
+
+          // Extra soft radial vignette on non-subject background bokeh dust
+          if (!green && rawLum < 0.22) {
+            const rdx = (nx - 0.5) * 2.0;
+            const rdy = (ny - 0.5) * 2.0;
+            const radial = Math.sqrt(rdx * rdx + rdy * rdy);
+            const rFade = 1.0 - clamp((radial - 0.72) / 0.52, 0, 1);
+            edgeFade *= rFade * rFade;
+          }
+          if (edgeFade < 0.04) continue;
+
+          const lum = Math.pow(rawLum, 0.82) * edgeFade;
+          if (lum < 0.03) continue;
           const glyphIdx = Math.min(RAMP_COUNT - 1, Math.max(1, Math.floor(lum * (RAMP_COUNT - 0.01))));
 
           const shade = green
-            ? clamp((lum - 0.06) / 0.86, 0, 1)
-            : clamp((lum - 0.06) / 0.74, 0, 1);
+            ? clamp((lum - 0.04) / 0.86, 0, 1)
+            : clamp((lum - 0.04) / 0.74, 0, 1);
 
           // Centered pixel coordinates relative to viewport center (0, 0)
           const x = originX + col * cellW + cellW * 0.5;
@@ -893,6 +921,7 @@
             green: green ? 1 : 0,
             glyphIdx,
             shade,
+            edgeFade,
             baseAngle,
             radialFactor: 0.45 + h1 * 1.15,
             swirlDir: h2 > 0.5 ? 1 : -1,
@@ -978,7 +1007,7 @@
           data[o++] = pB.zBurst;
           data[o++] = fadeMode;
           data[o++] = pA.scrambleSeed;
-          data[o++] = 0.0;
+          data[o++] = 1.0;
         }
 
         const vao = gl.createVertexArray();
@@ -1149,7 +1178,7 @@
         // loc 4: aSwirl (4)
         data[o++] = pA.baseAngle; data[o++] = pA.radialFactor; data[o++] = pA.swirlDir; data[o++] = pA.zBurst;
         // loc 5: aExtra (4)
-        data[o++] = pB.zBurst; data[o++] = fadeMode; data[o++] = pA.scrambleSeed; data[o++] = 0.0;
+        data[o++] = pB.zBurst; data[o++] = fadeMode; data[o++] = pA.scrambleSeed; data[o++] = 1.0;
         // loc 6: aSplashColor (4)
         data[o++] = pA.sr; data[o++] = pA.sg; data[o++] = pA.sb; data[o++] = 1.0;
       }
