@@ -306,7 +306,15 @@
       mask += sampleGlyph(vLocalUv + vec2(-r.x * d,   r.y * d),   vGlyphIdx) * 0.05;
       mask += sampleGlyph(vLocalUv + vec2( r.x * d,  -r.y * d),   vGlyphIdx) * 0.05;
       mask += sampleGlyph(vLocalUv + vec2(-r.x * d,  -r.y * d),   vGlyphIdx) * 0.05;
-      mask *= mix(1.0, 0.88, vBlur);
+      // Darken at the frost core and softly lighten toward the outer feathered edge
+      float coreDarken = mix(1.0, 0.34, pow(vBlur, 0.9));
+      float outerLift = smoothstep(0.02, 0.36, vBlur) * (1.0 - smoothstep(0.36, 0.82, vBlur));
+      vec3 frostColor = vColor * coreDarken + vec3(0.11, 0.12, 0.11) * outerLift;
+      mask *= mix(1.0, 0.86, vBlur);
+
+      if (mask < 0.015) discard;
+      fragColor = vec4(frostColor, mask * vAlpha);
+      return;
     }
 
     if (mask < 0.015) discard;
@@ -347,6 +355,7 @@
     constructor(options) {
       this.canvas = options.canvas;
       this.stagePlane = options.stagePlane;
+      this.cursorFrostEl = document.getElementById("cursor-frost");
       this.sections = options.sections;
       this.imagesData = options.imagesData || [];
       this.onTelemetry = options.onTelemetry || function () {};
@@ -902,11 +911,18 @@
       this.tiltX += (this.targetTiltX - this.tiltX) * tiltAlpha;
       this.tiltY += (this.targetTiltY - this.tiltY) * tiltAlpha;
 
-      // Smooth cursor scatter field & velocity decay (auto-reassembles cleanly!)
-      const cursorAlpha = 1 - Math.exp(-16.0 * dt);
+      // Smooth cursor frost forcefield tracking (120Hz GPU-composited)
+      const cursorAlpha = 1 - Math.exp(-18.0 * dt);
       this.cursorX += (this.cursorTargetX - this.cursorX) * cursorAlpha;
       this.cursorY += (this.cursorTargetY - this.cursorY) * cursorAlpha;
       this.cursorActive += (this.cursorActiveTarget - this.cursorActive) * (1 - Math.exp(-10.0 * dt));
+
+      if (this.cursorFrostEl && !this.isTouchDevice) {
+        const px = this.cursorX + this.vw * 0.5;
+        const py = this.cursorY + this.vh * 0.5;
+        this.cursorFrostEl.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
+        this.cursorFrostEl.style.opacity = this.cursorActive > 0.005 ? this.cursorActive.toFixed(3) : "0";
+      }
 
       const velDecay = Math.exp(-9.0 * dt);
       this.cursorVelX *= velDecay;

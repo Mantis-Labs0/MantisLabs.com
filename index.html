@@ -14,7 +14,7 @@
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,500;1,600;1,700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="css/styles.css?v=snap85" />
+  <link rel="stylesheet" href="css/styles.css?v=m3frost" />
 </head>
 <body>
   <!-- Fixed 3D Perspective Stage & High-DPI ASCII Canvas -->
@@ -23,6 +23,9 @@
       <canvas id="ascii-canvas"></canvas>
     </div>
   </div>
+
+  <!-- Material 3 Frosted Glass Cursor Forcefield (dark center -> light clear rim) -->
+  <div id="cursor-frost" class="cursor-frost" aria-hidden="true"></div>
 
   <!-- CRT Scanlines & Edge Vignette -->
   <div class="crt-scanlines" aria-hidden="true"></div>
@@ -382,7 +385,7 @@
 
   <!-- Bundled Image Data URIs + WebGL2 120 FPS Engine + UI Controller -->
   <script src="js/images-data.js?v=webgl120"></script>
-  <script src="js/ascii-engine.js?v=cursor-blur"></script>
+  <script src="js/ascii-engine.js?v=m3frost"></script>
   <script src="js/app.js?v=snap85"></script>
 </body>
 </html>
