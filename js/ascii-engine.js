@@ -85,12 +85,11 @@
   uniform float uCursorRadius;
   uniform float uCursorActive;
   uniform float uScrambleTick;
+  uniform float uTotalGlyphs;
   uniform float uRampCount;
   uniform float uScrambleCount;
 
-  out vec2 vLocalUv;
-  out float vGlyphIdx;
-  out float vBlur;
+  out vec2 vUv;
   out vec3 vColor;
   out float vAlpha;
 
@@ -193,9 +192,7 @@
     if (fade <= 0.02) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       vAlpha = 0.0;
-      vLocalUv = vec2(-1.0);
-      vGlyphIdx = 0.0;
-      vBlur = 0.0;
+      vUv = vec2(0.0);
       vColor = vec3(0.0);
       return;
     }
@@ -229,13 +226,28 @@
     float shade = mix(aMetaA.y, aMetaB.y, s);
     bool isFg = (useB ? aMetaB.z : aMetaA.z) > 0.5;
 
-    // Circular optical blur forcefield around cursor — ASCII glyphs stay stationary
-    // (maximum blur at cursor center, smooth gradient clearing toward the outer edge)
-    float cursorBlur = 0.0;
-    if (uCursorActive > 0.001) {
-      float dist = length(screenPos - uCursorPx);
-      float radialGrad = 1.0 - smoothstep(0.0, uCursorRadius, dist);
-      cursorBlur = pow(radialGrad, 1.2) * uCursorActive;
+    // Subject-only interactive cursor scatter + ASCII/number cycling
+    if (isFg && uCursorActive > 0.001) {
+      vec2 toGlyph = screenPos - uCursorPx;
+      float dist = length(toGlyph);
+      float hover = (1.0 - smoothstep(0.0, uCursorRadius, dist)) * uCursorActive;
+
+      if (hover > 0.001) {
+        vec2 dir = dist > 0.5 ? (toGlyph / dist) : vec2(cos(aSwirl.x), sin(aSwirl.x));
+        float burst = hover * (0.24 + 0.78 * uCursorEnergy);
+        float scatterAmt = (16.0 + 30.0 * aSwirl.y) * burst;
+
+        screenPos += dir * scatterAmt;
+        screenPos += uCursorVel * hover * 0.26;
+        shade = min(1.0, shade + hover * (0.18 + 0.22 * uCursorEnergy));
+
+        float scrambleChance = hover * (0.35 + 0.65 * uCursorEnergy);
+        float hc = hash11(aExtra.z * 1.13 + uScrambleTick);
+        if (hc < scrambleChance) {
+          float scIdx = floor(hash11(aExtra.z * 2.07 + uScrambleTick) * uScrambleCount);
+          glyphIdx = uRampCount + min(uScrambleCount - 1.0, scIdx);
+        }
+      }
     }
 
     if (uDispersal > 0.14) {
@@ -253,10 +265,8 @@
       (gl_VertexID >= 2) ? 0.5 : -0.5
     );
 
-    // Expand quad slightly under blur so the Gaussian kernel blooms without clipping
-    float blurExpand = 1.0 + cursorBlur * 1.15;
     float sizeScale = clamp(proj, 0.55, 1.55);
-    vec2 quadOffset = corner * uTileSize * sizeScale * blurExpand;
+    vec2 quadOffset = corner * uTileSize * sizeScale;
     vec2 finalPx = screenPos + quadOffset;
 
     vec2 ndc = (finalPx / (uViewport * 0.5));
@@ -264,71 +274,29 @@
 
     gl_Position = vec4(ndc, 0.0, 1.0);
 
-    vLocalUv = corner * blurExpand + 0.5;
-    vGlyphIdx = glyphIdx;
-    vBlur = cursorBlur;
+    vec2 localUv = corner + 0.5;
+    float u0 = (glyphIdx + 0.02) / uTotalGlyphs;
+    float u1 = (glyphIdx + 0.98) / uTotalGlyphs;
+    vUv = vec2(mix(u0, u1, localUv.x), localUv.y);
+
     vColor = getPaletteColor(isFg, shade, uPaletteMode, uColorProgress);
     vAlpha = clamp(fade * clamp(proj, 0.3, 1.05), 0.0, 1.0);
   }
   `;
 
   const FRAG_SRC = `#version 300 es
-  precision highp float;
+  precision mediump float;
 
   uniform sampler2D uAtlas;
-  uniform float uTotalGlyphs;
 
-  in vec2 vLocalUv;
-  in float vGlyphIdx;
-  in float vBlur;
+  in vec2 vUv;
   in vec3 vColor;
   in float vAlpha;
 
   out vec4 fragColor;
 
-  float sampleGlyph(vec2 luv, float glyphIdx) {
-    if (luv.x < 0.0 || luv.x > 1.0 || luv.y < 0.0 || luv.y > 1.0) return 0.0;
-    float u = (glyphIdx + 0.04 + luv.x * 0.92) / uTotalGlyphs;
-    return texture(uAtlas, vec2(u, luv.y)).a;
-  }
-
   void main() {
-    float mask;
-    if (vBlur < 0.01) {
-      mask = sampleGlyph(vLocalUv, vGlyphIdx);
-    } else {
-      // 13-tap circular 2-ring Gaussian blur: strongest at cursor center, smoothly clearing to edge
-      vec2 r = vec2(vBlur * 0.54, vBlur * 0.44);
-      vec2 rIn = r * 0.48;
-      float d = 0.70710678;
-
-      mask  = sampleGlyph(vLocalUv, vGlyphIdx) * 0.16;
-      // Inner ring (4 diagonals)
-      mask += sampleGlyph(vLocalUv + vec2( rIn.x * d,  rIn.y * d), vGlyphIdx) * 0.11;
-      mask += sampleGlyph(vLocalUv + vec2(-rIn.x * d,  rIn.y * d), vGlyphIdx) * 0.11;
-      mask += sampleGlyph(vLocalUv + vec2( rIn.x * d, -rIn.y * d), vGlyphIdx) * 0.11;
-      mask += sampleGlyph(vLocalUv + vec2(-rIn.x * d, -rIn.y * d), vGlyphIdx) * 0.11;
-      // Outer ring (8 directions)
-      mask += sampleGlyph(vLocalUv + vec2( r.x,       0.0),       vGlyphIdx) * 0.05;
-      mask += sampleGlyph(vLocalUv + vec2(-r.x,       0.0),       vGlyphIdx) * 0.05;
-      mask += sampleGlyph(vLocalUv + vec2( 0.0,       r.y),       vGlyphIdx) * 0.05;
-      mask += sampleGlyph(vLocalUv + vec2( 0.0,      -r.y),       vGlyphIdx) * 0.05;
-      mask += sampleGlyph(vLocalUv + vec2( r.x * d,   r.y * d),   vGlyphIdx) * 0.05;
-      mask += sampleGlyph(vLocalUv + vec2(-r.x * d,   r.y * d),   vGlyphIdx) * 0.05;
-      mask += sampleGlyph(vLocalUv + vec2( r.x * d,  -r.y * d),   vGlyphIdx) * 0.05;
-      mask += sampleGlyph(vLocalUv + vec2(-r.x * d,  -r.y * d),   vGlyphIdx) * 0.05;
-      // Darken at the frost core and softly lighten toward the outer feathered edge
-      float coreDarken = mix(1.0, 0.34, pow(vBlur, 0.9));
-      float outerLift = smoothstep(0.02, 0.36, vBlur) * (1.0 - smoothstep(0.36, 0.82, vBlur));
-      vec3 frostColor = vColor * coreDarken + vec3(0.11, 0.12, 0.11) * outerLift;
-      mask *= mix(1.0, 0.86, vBlur);
-
-      if (mask < 0.015) discard;
-      fragColor = vec4(frostColor, mask * vAlpha);
-      return;
-    }
-
-    if (mask < 0.015) discard;
+    float mask = texture(uAtlas, vUv).a;
     fragColor = vec4(vColor, mask * vAlpha);
   }
   `;
@@ -366,7 +334,6 @@
     constructor(options) {
       this.canvas = options.canvas;
       this.stagePlane = options.stagePlane;
-      this.cursorFrostEl = document.getElementById("cursor-frost");
       this.sections = options.sections;
       this.desktopImagesData = options.imagesData || [];
       this.mobileImagesData = options.mobileImagesData || null;
@@ -985,18 +952,11 @@
       this.tiltX += (this.targetTiltX - this.tiltX) * tiltAlpha;
       this.tiltY += (this.targetTiltY - this.tiltY) * tiltAlpha;
 
-      // Smooth cursor frost forcefield tracking (120Hz GPU-composited)
-      const cursorAlpha = 1 - Math.exp(-18.0 * dt);
+      // Smooth cursor scatter field & velocity decay (auto-reassembles cleanly!)
+      const cursorAlpha = 1 - Math.exp(-16.0 * dt);
       this.cursorX += (this.cursorTargetX - this.cursorX) * cursorAlpha;
       this.cursorY += (this.cursorTargetY - this.cursorY) * cursorAlpha;
       this.cursorActive += (this.cursorActiveTarget - this.cursorActive) * (1 - Math.exp(-10.0 * dt));
-
-      if (this.cursorFrostEl && !this.isTouchDevice) {
-        const px = this.cursorX + this.vw * 0.5;
-        const py = this.cursorY + this.vh * 0.5;
-        this.cursorFrostEl.style.transform = `translate3d(${px.toFixed(1)}px, ${py.toFixed(1)}px, 0)`;
-        this.cursorFrostEl.style.opacity = this.cursorActive > 0.005 ? this.cursorActive.toFixed(3) : "0";
-      }
 
       const velDecay = Math.exp(-9.0 * dt);
       this.cursorVelX *= velDecay;
@@ -1054,7 +1014,7 @@
         gl.uniform2f(u.uCursorPx, this.cursorX, this.cursorY);
         gl.uniform2f(u.uCursorVel, this.cursorVelX, this.cursorVelY);
         gl.uniform1f(u.uCursorEnergy, this.cursorEnergy);
-        gl.uniform1f(u.uCursorRadius, clamp(Math.min(this.vw, this.vh) * 0.145, 92, 150));
+        gl.uniform1f(u.uCursorRadius, clamp(Math.min(this.vw, this.vh) * 0.095, 58, 105));
         gl.uniform1f(u.uCursorActive, this.cursorActive);
         gl.uniform1f(u.uScrambleTick, Math.floor(now * 0.021));
 
