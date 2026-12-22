@@ -26,7 +26,8 @@
   }
 
   function smoothstep(e0, e1, x) {
-    const t = clamp((x - e0) / Math.max(0.0001, e1 - e0), 0, 1);
+    if (e0 === e1) return x < e0 ? 0 : 1;
+    const t = clamp((x - e0) / (e1 - e0), 0, 1);
     return t * t * (3 - 2 * t);
   }
 
@@ -217,30 +218,30 @@
           const nx = x / Math.max(1, this.vw);
           const hEdge = smoothstep(0.015, 0.11, nx) * smoothstep(0.985, 0.89, nx);
 
-          // Gentle radial framing falloff so the lattice breathes naturally
-          const dx = (x - cx) / Math.max(1, this.vw * 0.56);
-          const dy = (y - cy) / Math.max(1, this.vh * 0.58);
-          const radial = 1.0 - smoothstep(0.62, 1.18, Math.hypot(dx, dy)) * 0.65;
+          // Gentle radial framing falloff (works alongside .crt-vignette without double-dimming)
+          const dx = (x - cx) / Math.max(1, this.vw * 0.58);
+          const dy = (y - cy) / Math.max(1, this.vh * 0.60);
+          const radial = 1.0 - smoothstep(0.72, 1.28, Math.hypot(dx, dy)) * 0.34;
 
           const mask = vEdge * hEdge * radial;
           if (mask <= 0.02) continue;
 
           const isMacroNode = (c % 5 === 2) && (r % 4 === 1);
           if (isMacroNode) {
-            const a = 0.085 * mask;
+            const a = 0.145 * mask;
             lctx.strokeStyle = `rgba(110, 231, 183, ${a.toFixed(4)})`;
-            lctx.lineWidth = 0.75;
+            lctx.lineWidth = 0.8;
             lctx.beginPath();
-            lctx.moveTo(x - 3.2, y);
-            lctx.lineTo(x + 3.2, y);
-            lctx.moveTo(x, y - 3.2);
-            lctx.lineTo(x, y + 3.2);
+            lctx.moveTo(x - 3.4, y);
+            lctx.lineTo(x + 3.4, y);
+            lctx.moveTo(x, y - 3.4);
+            lctx.lineTo(x, y + 3.4);
             lctx.stroke();
           } else {
-            const a = 0.062 * mask;
+            const a = 0.105 * mask;
             lctx.fillStyle = `rgba(16, 185, 129, ${a.toFixed(4)})`;
             lctx.beginPath();
-            lctx.arc(x, y, 0.95, 0, Math.PI * 2);
+            lctx.arc(x, y, 1.0, 0, Math.PI * 2);
             lctx.fill();
           }
         }
@@ -467,9 +468,9 @@
           if (vEdge <= 0.01) continue;
 
           // Soft radial spatial attenuation (crisper framing around mantis, softer corners)
-          const rdx = (x - cx) / Math.max(1, vw * 0.56);
-          const rdy = (y - cy) / Math.max(1, vh * 0.58);
-          const radial = 1.0 - smoothstep(0.68, 1.22, Math.hypot(rdx, rdy)) * 0.55;
+          const rdx = (x - cx) / Math.max(1, vw * 0.58);
+          const rdy = (y - cy) / Math.max(1, vh * 0.60);
+          const radial = 1.0 - smoothstep(0.75, 1.30, Math.hypot(rdx, rdy)) * 0.32;
 
           const normTrail = clamp(1.0 - distFromHead / s.trail, 0, 1);
           const tailCurve = normTrail * normTrail;
@@ -477,14 +478,14 @@
 
           // Subtle optical scan wave boost
           const scanDist = Math.abs(r - scanRow);
-          const scanLift = scanDist < 3.0 ? (1.0 - scanDist / 3.0) * 0.048 : 0;
+          const scanLift = scanDist < 3.0 ? (1.0 - scanDist / 3.0) * 0.06 : 0;
 
           // Subtle desktop pointer resonance in the dark flanks
           let cursorLift = 0;
           if (this.pointerEnergy > 0.01) {
             const pd = Math.hypot(x - this.pointerX, y - this.pointerY);
             if (pd < 120) {
-              cursorLift = (1.0 - pd / 120) * 0.095 * this.pointerEnergy;
+              cursorLift = (1.0 - pd / 120) * 0.11 * this.pointerEnergy;
             }
           }
 
@@ -496,10 +497,10 @@
 
           let alpha;
           if (isHead) {
-            alpha = (s.isMid ? 0.30 : 0.17) + scanLift + cursorLift;
+            alpha = (s.isMid ? 0.38 : 0.22) + scanLift + cursorLift;
           } else {
-            const baseMax = s.isMid ? 0.175 : 0.105;
-            alpha = (0.02 + baseMax * tailCurve) + scanLift * 0.75 + cursorLift * 0.75;
+            const baseMax = s.isMid ? 0.22 : 0.135;
+            alpha = (0.03 + baseMax * tailCurve) + scanLift * 0.75 + cursorLift * 0.75;
           }
 
           alpha *= hEdge * vEdge * radial * this.intensity;
@@ -511,14 +512,14 @@
 
           if (useAmber && (isHead || normTrail > 0.68)) {
             if (isHead) {
-              ctx.fillStyle = `rgba(245, 194, 107, ${Math.min(0.34, alpha).toFixed(4)})`;
+              ctx.fillStyle = `rgba(245, 194, 107, ${Math.min(0.42, alpha).toFixed(4)})`;
             } else {
-              ctx.fillStyle = `rgba(217, 155, 56, ${Math.min(0.20, alpha * 0.88).toFixed(4)})`;
+              ctx.fillStyle = `rgba(217, 155, 56, ${Math.min(0.25, alpha * 0.90).toFixed(4)})`;
             }
           } else if (isHead) {
             ctx.fillStyle = s.isMid
-              ? `rgba(110, 231, 183, ${Math.min(0.34, alpha).toFixed(4)})`
-              : `rgba(16, 185, 129, ${Math.min(0.22, alpha).toFixed(4)})`;
+              ? `rgba(110, 231, 183, ${Math.min(0.44, alpha).toFixed(4)})`
+              : `rgba(16, 185, 129, ${Math.min(0.28, alpha).toFixed(4)})`;
           } else if (normTrail > 0.55) {
             ctx.fillStyle = `rgba(16, 185, 129, ${alpha.toFixed(4)})`;
           } else {
