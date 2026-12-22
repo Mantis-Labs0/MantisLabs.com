@@ -601,16 +601,20 @@ main#anatomy-scroll {
 .hero-block {
   max-width: min(640px, 50vw);
   text-align: right;
-  border: none;
-  box-shadow: none;
-  border-radius: 0;
-  padding: clamp(14px, 2.2vw, 24px);
-  background: radial-gradient(
-    ellipse at 76% 36%,
-    rgba(10, 12, 10, 0.58) 0%,
-    rgba(10, 12, 10, 0.22) 62%,
-    rgba(10, 12, 10, 0) 100%
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  padding: clamp(22px, 2.8vw, 34px);
+  background: linear-gradient(
+    155deg,
+    rgba(13, 18, 14, 0.72) 0%,
+    rgba(9, 12, 10, 0.62) 100%
   );
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    0 22px 54px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  transform: translateZ(0);
 }
 
 .eyebrow {
@@ -695,20 +699,24 @@ main#anatomy-scroll {
   letter-spacing: 0.05em;
 }
 
-/* ---------- Seamless Borderless Terminal Cards ---------- */
+/* ---------- Frosted Glass Terminal Cards ---------- */
 
 .term-card {
   position: relative;
-  border: none;
-  box-shadow: none;
-  border-radius: 12px;
-  padding: clamp(20px, 2.6vw, 30px);
-  background: radial-gradient(
-    ellipse at 50% 50%,
-    rgba(10, 12, 10, 0.68) 0%,
-    rgba(10, 12, 10, 0.36) 68%,
-    rgba(10, 12, 10, 0) 100%
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 20px;
+  padding: clamp(24px, 2.8vw, 34px);
+  background: linear-gradient(
+    155deg,
+    rgba(13, 18, 14, 0.76) 0%,
+    rgba(9, 12, 10, 0.68) 100%
   );
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  box-shadow:
+    0 22px 56px rgba(0, 0, 0, 0.50),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  transform: translateZ(0);
 }
 
 .term-card-header {
@@ -764,10 +772,10 @@ main#anatomy-scroll {
 }
 
 .metric-box {
-  background: rgba(10, 12, 10, 0.28);
-  border: none;
-  border-radius: 6px;
-  padding: 12px 14px;
+  background: rgba(6, 9, 7, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  padding: 13px 15px;
 }
 
 .metric-val {
@@ -803,15 +811,16 @@ main#anatomy-scroll {
 }
 
 .cap-item {
-  background: rgba(10, 12, 10, 0.28);
-  border: none;
-  border-radius: 8px;
-  padding: 14px 16px;
-  transition: background-color 180ms ease, transform 180ms ease;
+  background: rgba(6, 9, 7, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  padding: 15px 16px;
+  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
 }
 
 .cap-item:hover {
-  background: var(--accent-tint);
+  background: rgba(16, 24, 18, 0.66);
+  border-color: rgba(255, 255, 255, 0.13);
   transform: translateY(-2px);
 }
 
@@ -864,27 +873,31 @@ main#anatomy-scroll {
 }
 
 .project-card {
-  border: none;
-  box-shadow: none;
-  border-radius: 10px;
-  padding: 22px 24px;
-  background: radial-gradient(
-    ellipse at 50% 50%,
-    rgba(10, 12, 10, 0.80) 0%,
-    rgba(10, 12, 10, 0.48) 70%,
-    rgba(10, 12, 10, 0) 100%
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  padding: 24px 26px;
+  background: linear-gradient(
+    155deg,
+    rgba(13, 18, 14, 0.76) 0%,
+    rgba(9, 12, 10, 0.68) 100%
   );
-  transition: background-color 180ms ease, transform 180ms ease;
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    0 18px 46px rgba(0, 0, 0, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  transform: translateZ(0);
+  transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
 }
 
 .project-card:hover {
-  background: radial-gradient(
-    ellipse at 50% 50%,
-    var(--accent-tint) 0%,
-    rgba(10, 12, 10, 0.56) 76%,
-    rgba(10, 12, 10, 0) 100%
+  background: linear-gradient(
+    155deg,
+    rgba(18, 26, 20, 0.82) 0%,
+    rgba(11, 16, 12, 0.74) 100%
   );
-  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.15);
+  transform: translateY(-2px) translateZ(0);
 }
 
 .project-top {
@@ -945,7 +958,7 @@ main#anatomy-scroll {
 .abdomen-grid {
   display: grid;
   grid-template-columns: 1.15fr 0.85fr;
-  gap: 24px;
+  gap: 28px;
   align-items: start;
 }
 
@@ -956,14 +969,16 @@ main#anatomy-scroll {
 }
 
 .team-node {
-  background: rgba(10, 12, 10, 0.28);
-  border: none;
-  border-radius: 8px;
-  padding: 14px;
+  background: rgba(6, 9, 7, 0.50);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 10px;
+  padding: 15px;
 }
 
 .team-node.open-slot {
-  background: rgba(10, 12, 10, 0.18);
+  background: rgba(6, 9, 7, 0.36);
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, 0.10);
 }
 
 .team-head {
@@ -1041,11 +1056,11 @@ main#anatomy-scroll {
 .field-textarea,
 .field-select {
   width: 100%;
-  background: rgba(10, 12, 10, 0.56);
-  border: none;
-  border-bottom: 1.5px solid rgba(141, 148, 141, 0.26);
-  border-radius: 4px;
-  padding: 11px 12px;
+  background: rgba(6, 9, 7, 0.64);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1.5px solid rgba(141, 148, 141, 0.32);
+  border-radius: 8px;
+  padding: 11px 13px;
   color: var(--text-primary);
   font-family: var(--font-mono);
   font-size: 13px;
@@ -1057,7 +1072,8 @@ main#anatomy-scroll {
 .field-input:focus,
 .field-textarea:focus,
 .field-select:focus {
-  background: rgba(12, 18, 12, 0.72);
+  background: rgba(10, 16, 11, 0.82);
+  border-color: rgba(255, 255, 255, 0.16);
   border-bottom-color: var(--green-neon);
 }
 
@@ -1223,13 +1239,15 @@ main#anatomy-scroll {
     max-width: 100%;
     text-align: left;
     padding: 20px 18px;
-    border-radius: 14px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
     background: linear-gradient(
       180deg,
-      rgba(10, 12, 10, 0.28) 0%,
-      rgba(10, 12, 10, 0.84) 26%,
-      rgba(10, 12, 10, 0.94) 100%
+      rgba(12, 16, 13, 0.68) 0%,
+      rgba(9, 12, 10, 0.84) 100%
     );
+    backdrop-filter: blur(16px) saturate(135%);
+    -webkit-backdrop-filter: blur(16px) saturate(135%);
   }
 
   .hero-title {
@@ -1248,18 +1266,20 @@ main#anatomy-scroll {
     color: #edf3ed;
   }
 
-  /* Mobile readable borderless cards with strong lower dark veil */
+  /* Mobile readable frosted glass cards */
   .term-card {
     width: 100%;
     max-width: 100%;
     padding: 20px 18px;
-    border-radius: 14px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
     background: linear-gradient(
       180deg,
-      rgba(10, 12, 10, 0.70) 0%,
-      rgba(10, 12, 10, 0.90) 24%,
-      rgba(10, 12, 10, 0.95) 100%
+      rgba(12, 16, 13, 0.74) 0%,
+      rgba(9, 12, 10, 0.88) 100%
     );
+    backdrop-filter: blur(16px) saturate(135%);
+    -webkit-backdrop-filter: blur(16px) saturate(135%);
   }
 
   .term-card-header {
@@ -1330,13 +1350,15 @@ main#anatomy-scroll {
 
   .project-card {
     padding: 18px 16px;
-    border-radius: 12px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
     background: linear-gradient(
       180deg,
-      rgba(10, 12, 10, 0.78) 0%,
-      rgba(10, 12, 10, 0.93) 34%,
-      rgba(10, 12, 10, 0.96) 100%
+      rgba(12, 16, 13, 0.76) 0%,
+      rgba(9, 12, 10, 0.88) 100%
     );
+    backdrop-filter: blur(16px) saturate(135%);
+    -webkit-backdrop-filter: blur(16px) saturate(135%);
   }
 
   .project-name {
@@ -1494,49 +1516,60 @@ html.light-mode .jump-dot .dot-node {
 }
 
 html.light-mode .hero-block {
-  background: radial-gradient(
-    ellipse at 76% 36%,
-    rgba(244, 242, 236, 0.86) 0%,
-    rgba(244, 242, 236, 0.50) 62%,
-    rgba(244, 242, 236, 0) 100%
+  border-color: rgba(20, 24, 20, 0.09);
+  background: linear-gradient(
+    155deg,
+    rgba(249, 247, 242, 0.80) 0%,
+    rgba(244, 242, 236, 0.70) 100%
   );
+  box-shadow:
+    0 18px 46px rgba(20, 24, 20, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.82);
 }
 
 html.light-mode .term-card {
-  background: radial-gradient(
-    ellipse at 50% 50%,
-    rgba(244, 242, 236, 0.88) 0%,
-    rgba(244, 242, 236, 0.58) 68%,
-    rgba(244, 242, 236, 0) 100%
+  border-color: rgba(20, 24, 20, 0.09);
+  background: linear-gradient(
+    155deg,
+    rgba(249, 247, 242, 0.82) 0%,
+    rgba(244, 242, 236, 0.74) 100%
   );
+  box-shadow:
+    0 18px 48px rgba(20, 24, 20, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.82);
 }
 
 html.light-mode .project-card {
-  background: radial-gradient(
-    ellipse at 50% 50%,
-    rgba(244, 242, 236, 0.90) 0%,
-    rgba(244, 242, 236, 0.62) 72%,
-    rgba(244, 242, 236, 0) 100%
+  border-color: rgba(20, 24, 20, 0.09);
+  background: linear-gradient(
+    155deg,
+    rgba(249, 247, 242, 0.82) 0%,
+    rgba(244, 242, 236, 0.74) 100%
   );
+  box-shadow:
+    0 16px 42px rgba(20, 24, 20, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.82);
 }
 
 html.light-mode .project-card:hover {
-  background: radial-gradient(
-    ellipse at 50% 50%,
-    rgba(232, 236, 228, 0.92) 0%,
-    rgba(244, 242, 236, 0.68) 76%,
-    rgba(244, 242, 236, 0) 100%
+  border-color: rgba(20, 24, 20, 0.16);
+  background: linear-gradient(
+    155deg,
+    rgba(255, 254, 250, 0.88) 0%,
+    rgba(244, 242, 236, 0.80) 100%
   );
 }
 
 html.light-mode .metric-box,
 html.light-mode .cap-item,
 html.light-mode .team-node {
-  background: rgba(20, 24, 20, 0.048);
+  background: rgba(255, 255, 255, 0.44);
+  border-color: rgba(20, 24, 20, 0.07);
 }
 
 html.light-mode .team-node.open-slot {
-  background: rgba(20, 24, 20, 0.03);
+  background: rgba(255, 255, 255, 0.28);
+  border-color: rgba(20, 24, 20, 0.12);
 }
 
 html.light-mode .open-slot .team-badge {
@@ -1547,15 +1580,17 @@ html.light-mode .open-slot .team-badge {
 html.light-mode .field-input,
 html.light-mode .field-textarea,
 html.light-mode .field-select {
-  background: rgba(20, 24, 20, 0.055);
-  border-bottom-color: rgba(20, 24, 20, 0.24);
+  background: rgba(255, 255, 255, 0.58);
+  border-color: rgba(20, 24, 20, 0.10);
+  border-bottom-color: rgba(20, 24, 20, 0.26);
   color: var(--text-primary);
 }
 
 html.light-mode .field-input:focus,
 html.light-mode .field-textarea:focus,
 html.light-mode .field-select:focus {
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(255, 255, 255, 0.86);
+  border-color: rgba(20, 24, 20, 0.18);
   border-bottom-color: var(--green-neon);
 }
 
@@ -1576,11 +1611,11 @@ html.light-mode .terminal-output {
 
 @media (max-width: 768px) {
   html.light-mode .hero-block {
+    border-color: rgba(20, 24, 20, 0.10);
     background: linear-gradient(
       180deg,
-      rgba(244, 242, 236, 0.34) 0%,
-      rgba(244, 242, 236, 0.90) 26%,
-      rgba(244, 242, 236, 0.98) 100%
+      rgba(249, 247, 242, 0.74) 0%,
+      rgba(244, 242, 236, 0.88) 100%
     );
   }
 
@@ -1590,20 +1625,20 @@ html.light-mode .terminal-output {
   }
 
   html.light-mode .term-card {
+    border-color: rgba(20, 24, 20, 0.10);
     background: linear-gradient(
       180deg,
-      rgba(244, 242, 236, 0.74) 0%,
-      rgba(244, 242, 236, 0.94) 24%,
-      rgba(244, 242, 236, 0.98) 100%
+      rgba(249, 247, 242, 0.78) 0%,
+      rgba(244, 242, 236, 0.90) 100%
     );
   }
 
   html.light-mode .project-card {
+    border-color: rgba(20, 24, 20, 0.10);
     background: linear-gradient(
       180deg,
-      rgba(244, 242, 236, 0.82) 0%,
-      rgba(244, 242, 236, 0.95) 34%,
-      rgba(244, 242, 236, 0.98) 100%
+      rgba(249, 247, 242, 0.80) 0%,
+      rgba(244, 242, 236, 0.90) 100%
     );
   }
 
