@@ -640,22 +640,88 @@ main#anatomy-scroll {
 }
 
 .hero-block {
+  position: relative;
   max-width: min(640px, 50vw);
   text-align: right;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 20px;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
   padding: clamp(22px, 2.8vw, 34px);
-  background: linear-gradient(
-    155deg,
-    rgba(13, 18, 14, 0.72) 0%,
-    rgba(9, 12, 10, 0.62) 100%
-  );
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  box-shadow:
-    0 22px 54px rgba(0, 0, 0, 0.48),
-    inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  background: transparent;
+}
+
+.hero-block > *,
+.term-card > *,
+.project-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-block::before,
+.term-card::before,
+.project-card::before {
+  content: "";
+  position: absolute;
+  inset: -38px -42px;
+  z-index: 0;
+  pointer-events: none;
+  background: rgba(10, 12, 10, 0.78);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  -webkit-mask-image:
+    linear-gradient(
+      to right,
+      transparent 0px,
+      rgba(0, 0, 0, 0.16) 18px,
+      rgba(0, 0, 0, 0.62) 40px,
+      #000 66px,
+      #000 calc(100% - 66px),
+      rgba(0, 0, 0, 0.62) calc(100% - 40px),
+      rgba(0, 0, 0, 0.16) calc(100% - 18px),
+      transparent 100%
+    ),
+    linear-gradient(
+      to bottom,
+      transparent 0px,
+      rgba(0, 0, 0, 0.16) 18px,
+      rgba(0, 0, 0, 0.62) 38px,
+      #000 62px,
+      #000 calc(100% - 62px),
+      rgba(0, 0, 0, 0.62) calc(100% - 38px),
+      rgba(0, 0, 0, 0.16) calc(100% - 18px),
+      transparent 100%
+    );
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(
+      to right,
+      transparent 0px,
+      rgba(0, 0, 0, 0.16) 18px,
+      rgba(0, 0, 0, 0.62) 40px,
+      #000 66px,
+      #000 calc(100% - 66px),
+      rgba(0, 0, 0, 0.62) calc(100% - 40px),
+      rgba(0, 0, 0, 0.16) calc(100% - 18px),
+      transparent 100%
+    ),
+    linear-gradient(
+      to bottom,
+      transparent 0px,
+      rgba(0, 0, 0, 0.16) 18px,
+      rgba(0, 0, 0, 0.62) 38px,
+      #000 62px,
+      #000 calc(100% - 62px),
+      rgba(0, 0, 0, 0.62) calc(100% - 38px),
+      rgba(0, 0, 0, 0.16) calc(100% - 18px),
+      transparent 100%
+    );
+  mask-composite: intersect;
   transform: translateZ(0);
+  transition: background-color 200ms ease;
+}
+
+.hero-block::before {
+  background: rgba(10, 12, 10, 0.68);
 }
 
 .eyebrow {
@@ -740,24 +806,15 @@ main#anatomy-scroll {
   letter-spacing: 0.05em;
 }
 
-/* ---------- Frosted Glass Terminal Cards ---------- */
+/* ---------- Seamless Merged Frosted-Veil Terminal Cards ---------- */
 
 .term-card {
   position: relative;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 20px;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
   padding: clamp(24px, 2.8vw, 34px);
-  background: linear-gradient(
-    155deg,
-    rgba(13, 18, 14, 0.76) 0%,
-    rgba(9, 12, 10, 0.68) 100%
-  );
-  backdrop-filter: blur(20px) saturate(140%);
-  -webkit-backdrop-filter: blur(20px) saturate(140%);
-  box-shadow:
-    0 22px 56px rgba(0, 0, 0, 0.50),
-    inset 0 1px 0 rgba(255, 255, 255, 0.09);
-  transform: translateZ(0);
+  background: transparent;
 }
 
 .term-card-header {
@@ -813,9 +870,9 @@ main#anatomy-scroll {
 }
 
 .metric-box {
-  background: rgba(6, 9, 7, 0.48);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 10px;
+  background: rgba(10, 12, 10, 0.34);
+  border: none;
+  border-radius: 8px;
   padding: 13px 15px;
 }
 
@@ -852,16 +909,15 @@ main#anatomy-scroll {
 }
 
 .cap-item {
-  background: rgba(6, 9, 7, 0.48);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 10px;
+  background: rgba(10, 12, 10, 0.34);
+  border: none;
+  border-radius: 8px;
   padding: 15px 16px;
-  transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+  transition: background-color 180ms ease, transform 180ms ease;
 }
 
 .cap-item:hover {
-  background: rgba(16, 24, 18, 0.66);
-  border-color: rgba(255, 255, 255, 0.13);
+  background: rgba(16, 24, 18, 0.56);
   transform: translateY(-2px);
 }
 
@@ -914,31 +970,21 @@ main#anatomy-scroll {
 }
 
 .project-card {
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 18px;
+  position: relative;
+  border: none;
+  box-shadow: none;
+  border-radius: 0;
   padding: 24px 26px;
-  background: linear-gradient(
-    155deg,
-    rgba(13, 18, 14, 0.76) 0%,
-    rgba(9, 12, 10, 0.68) 100%
-  );
-  backdrop-filter: blur(18px) saturate(140%);
-  -webkit-backdrop-filter: blur(18px) saturate(140%);
-  box-shadow:
-    0 18px 46px rgba(0, 0, 0, 0.48),
-    inset 0 1px 0 rgba(255, 255, 255, 0.09);
-  transform: translateZ(0);
-  transition: background 180ms ease, border-color 180ms ease, transform 180ms ease;
+  background: transparent;
+  transition: transform 180ms ease;
 }
 
 .project-card:hover {
-  background: linear-gradient(
-    155deg,
-    rgba(18, 26, 20, 0.82) 0%,
-    rgba(11, 16, 12, 0.74) 100%
-  );
-  border-color: rgba(255, 255, 255, 0.15);
-  transform: translateY(-2px) translateZ(0);
+  transform: translateY(-2px);
+}
+
+.project-card:hover::before {
+  background: rgba(14, 20, 15, 0.84);
 }
 
 .project-top {
@@ -1010,16 +1056,14 @@ main#anatomy-scroll {
 }
 
 .team-node {
-  background: rgba(6, 9, 7, 0.50);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 10px;
+  background: rgba(10, 12, 10, 0.34);
+  border: none;
+  border-radius: 8px;
   padding: 15px;
 }
 
 .team-node.open-slot {
-  background: rgba(6, 9, 7, 0.36);
-  border-style: dashed;
-  border-color: rgba(255, 255, 255, 0.10);
+  background: rgba(10, 12, 10, 0.22);
 }
 
 .team-head {
@@ -1097,10 +1141,10 @@ main#anatomy-scroll {
 .field-textarea,
 .field-select {
   width: 100%;
-  background: rgba(6, 9, 7, 0.64);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-bottom: 1.5px solid rgba(141, 148, 141, 0.32);
-  border-radius: 8px;
+  background: rgba(10, 12, 10, 0.46);
+  border: none;
+  border-bottom: 1.5px solid rgba(141, 148, 141, 0.28);
+  border-radius: 6px;
   padding: 11px 13px;
   color: var(--text-primary);
   font-family: var(--font-mono);
@@ -1113,8 +1157,7 @@ main#anatomy-scroll {
 .field-input:focus,
 .field-textarea:focus,
 .field-select:focus {
-  background: rgba(10, 16, 11, 0.82);
-  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(12, 18, 13, 0.68);
   border-bottom-color: var(--green-neon);
 }
 
@@ -1275,20 +1318,62 @@ main#anatomy-scroll {
     justify-content: flex-start;
   }
 
+  .hero-block::before,
+  .term-card::before,
+  .project-card::before {
+    inset: -28px -14px;
+    background: rgba(10, 12, 10, 0.84);
+    backdrop-filter: blur(18px) saturate(135%);
+    -webkit-backdrop-filter: blur(18px) saturate(135%);
+    -webkit-mask-image:
+      linear-gradient(
+        to right,
+        transparent 0px,
+        rgba(0, 0, 0, 0.45) 14px,
+        #000 28px,
+        #000 calc(100% - 28px),
+        rgba(0, 0, 0, 0.45) calc(100% - 14px),
+        transparent 100%
+      ),
+      linear-gradient(
+        to bottom,
+        transparent 0px,
+        rgba(0, 0, 0, 0.24) 16px,
+        rgba(0, 0, 0, 0.72) 32px,
+        #000 48px,
+        #000 calc(100% - 40px),
+        rgba(0, 0, 0, 0.35) calc(100% - 16px),
+        transparent 100%
+      );
+    mask-image:
+      linear-gradient(
+        to right,
+        transparent 0px,
+        rgba(0, 0, 0, 0.45) 14px,
+        #000 28px,
+        #000 calc(100% - 28px),
+        rgba(0, 0, 0, 0.45) calc(100% - 14px),
+        transparent 100%
+      ),
+      linear-gradient(
+        to bottom,
+        transparent 0px,
+        rgba(0, 0, 0, 0.24) 16px,
+        rgba(0, 0, 0, 0.72) 32px,
+        #000 48px,
+        #000 calc(100% - 40px),
+        rgba(0, 0, 0, 0.35) calc(100% - 16px),
+        transparent 100%
+      );
+  }
+
   .hero-block {
     width: 100%;
     max-width: 100%;
     text-align: left;
     padding: 20px 18px;
-    border-radius: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    background: linear-gradient(
-      180deg,
-      rgba(12, 16, 13, 0.68) 0%,
-      rgba(9, 12, 10, 0.84) 100%
-    );
-    backdrop-filter: blur(16px) saturate(135%);
-    -webkit-backdrop-filter: blur(16px) saturate(135%);
+    border: none;
+    background: transparent;
   }
 
   .hero-title {
@@ -1307,20 +1392,13 @@ main#anatomy-scroll {
     color: #edf3ed;
   }
 
-  /* Mobile readable frosted glass cards */
+  /* Mobile seamless merged frosted cards */
   .term-card {
     width: 100%;
     max-width: 100%;
     padding: 20px 18px;
-    border-radius: 16px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    background: linear-gradient(
-      180deg,
-      rgba(12, 16, 13, 0.74) 0%,
-      rgba(9, 12, 10, 0.88) 100%
-    );
-    backdrop-filter: blur(16px) saturate(135%);
-    -webkit-backdrop-filter: blur(16px) saturate(135%);
+    border: none;
+    background: transparent;
   }
 
   .term-card-header {
@@ -1391,15 +1469,8 @@ main#anatomy-scroll {
 
   .project-card {
     padding: 18px 16px;
-    border-radius: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.09);
-    background: linear-gradient(
-      180deg,
-      rgba(12, 16, 13, 0.76) 0%,
-      rgba(9, 12, 10, 0.88) 100%
-    );
-    backdrop-filter: blur(16px) saturate(135%);
-    -webkit-backdrop-filter: blur(16px) saturate(135%);
+    border: none;
+    background: transparent;
   }
 
   .project-name {
@@ -1556,61 +1627,30 @@ html.light-mode .jump-dot .dot-node {
   border-color: rgba(20, 24, 20, 0.35);
 }
 
-html.light-mode .hero-block {
-  border-color: rgba(20, 24, 20, 0.09);
-  background: linear-gradient(
-    155deg,
-    rgba(249, 247, 242, 0.80) 0%,
-    rgba(244, 242, 236, 0.70) 100%
-  );
-  box-shadow:
-    0 18px 46px rgba(20, 24, 20, 0.09),
-    inset 0 1px 0 rgba(255, 255, 255, 0.82);
+html.light-mode .hero-block::before,
+html.light-mode .term-card::before,
+html.light-mode .project-card::before {
+  background: rgba(244, 242, 236, 0.84);
 }
 
-html.light-mode .term-card {
-  border-color: rgba(20, 24, 20, 0.09);
-  background: linear-gradient(
-    155deg,
-    rgba(249, 247, 242, 0.82) 0%,
-    rgba(244, 242, 236, 0.74) 100%
-  );
-  box-shadow:
-    0 18px 48px rgba(20, 24, 20, 0.09),
-    inset 0 1px 0 rgba(255, 255, 255, 0.82);
+html.light-mode .hero-block::before {
+  background: rgba(244, 242, 236, 0.78);
 }
 
-html.light-mode .project-card {
-  border-color: rgba(20, 24, 20, 0.09);
-  background: linear-gradient(
-    155deg,
-    rgba(249, 247, 242, 0.82) 0%,
-    rgba(244, 242, 236, 0.74) 100%
-  );
-  box-shadow:
-    0 16px 42px rgba(20, 24, 20, 0.09),
-    inset 0 1px 0 rgba(255, 255, 255, 0.82);
-}
-
-html.light-mode .project-card:hover {
-  border-color: rgba(20, 24, 20, 0.16);
-  background: linear-gradient(
-    155deg,
-    rgba(255, 254, 250, 0.88) 0%,
-    rgba(244, 242, 236, 0.80) 100%
-  );
+html.light-mode .project-card:hover::before {
+  background: rgba(244, 242, 236, 0.90);
 }
 
 html.light-mode .metric-box,
 html.light-mode .cap-item,
 html.light-mode .team-node {
-  background: rgba(255, 255, 255, 0.44);
-  border-color: rgba(20, 24, 20, 0.07);
+  background: rgba(20, 24, 20, 0.04);
+  border: none;
 }
 
 html.light-mode .team-node.open-slot {
-  background: rgba(255, 255, 255, 0.28);
-  border-color: rgba(20, 24, 20, 0.12);
+  background: rgba(20, 24, 20, 0.025);
+  border: none;
 }
 
 html.light-mode .open-slot .team-badge {
@@ -1621,17 +1661,16 @@ html.light-mode .open-slot .team-badge {
 html.light-mode .field-input,
 html.light-mode .field-textarea,
 html.light-mode .field-select {
-  background: rgba(255, 255, 255, 0.58);
-  border-color: rgba(20, 24, 20, 0.10);
-  border-bottom-color: rgba(20, 24, 20, 0.26);
+  background: rgba(20, 24, 20, 0.05);
+  border: none;
+  border-bottom: 1.5px solid rgba(20, 24, 20, 0.24);
   color: var(--text-primary);
 }
 
 html.light-mode .field-input:focus,
 html.light-mode .field-textarea:focus,
 html.light-mode .field-select:focus {
-  background: rgba(255, 255, 255, 0.86);
-  border-color: rgba(20, 24, 20, 0.18);
+  background: rgba(255, 255, 255, 0.72);
   border-bottom-color: var(--green-neon);
 }
 
@@ -1651,36 +1690,15 @@ html.light-mode .terminal-output {
 }
 
 @media (max-width: 768px) {
-  html.light-mode .hero-block {
-    border-color: rgba(20, 24, 20, 0.10);
-    background: linear-gradient(
-      180deg,
-      rgba(249, 247, 242, 0.74) 0%,
-      rgba(244, 242, 236, 0.88) 100%
-    );
+  html.light-mode .hero-block::before,
+  html.light-mode .term-card::before,
+  html.light-mode .project-card::before {
+    background: rgba(244, 242, 236, 0.90);
   }
 
   html.light-mode .hero-tagline,
   html.light-mode .section-copy {
     color: var(--text-secondary);
-  }
-
-  html.light-mode .term-card {
-    border-color: rgba(20, 24, 20, 0.10);
-    background: linear-gradient(
-      180deg,
-      rgba(249, 247, 242, 0.78) 0%,
-      rgba(244, 242, 236, 0.90) 100%
-    );
-  }
-
-  html.light-mode .project-card {
-    border-color: rgba(20, 24, 20, 0.10);
-    background: linear-gradient(
-      180deg,
-      rgba(249, 247, 242, 0.80) 0%,
-      rgba(244, 242, 236, 0.90) 100%
-    );
   }
 
   html.light-mode .metric-box,
