@@ -373,6 +373,7 @@
     const specimenReadout = document.getElementById("specimen-readout");
     const scrollReadout = document.getElementById("scroll-readout");
     const splashOverlay = document.getElementById("splash-overlay");
+    const splashBottomBlur = document.getElementById("splash-bottom-blur");
     const splashMatrix = document.getElementById("splash-matrix");
     const splashMatrixLines = splashMatrix ? Array.from(splashMatrix.querySelectorAll(".matrix-line")) : [];
     const splashPctEl = document.getElementById("splash-pct");
@@ -413,12 +414,14 @@
     function revealMainPage() {
       document.body.classList.remove("is-intro");
       if (splashOverlay) splashOverlay.classList.add("hidden");
+      if (splashBottomBlur) splashBottomBlur.classList.add("hidden");
     }
 
     function enterMainSite() {
       if (enterRequested || filledLines < 10) return;
       enterRequested = true;
       if (splashOverlay) splashOverlay.classList.add("hidden");
+      if (splashBottomBlur) splashBottomBlur.classList.add("hidden");
       if (engine.splashPairBuffer) {
         engine.skipIntro();
       } else if (!engine.useWebGL || engine.frames.length > 0) {
