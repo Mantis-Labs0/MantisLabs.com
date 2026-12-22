@@ -386,12 +386,14 @@
     bool isFg = (useB ? aMetaB.z : aMetaA.z) > 0.5;
 
     // Subject-only interactive cursor scatter + ASCII/number cycling
+    float cursorHover = 0.0;
     if (isFg && uCursorActive > 0.001) {
       vec2 toGlyph = screenPos - uCursorPx;
       float dist = length(toGlyph);
       float hover = (1.0 - smoothstep(0.0, uCursorRadius, dist)) * uCursorActive;
 
       if (hover > 0.001) {
+        cursorHover = hover;
         vec2 dir = dist > 0.5 ? (toGlyph / dist) : vec2(cos(aSwirl.x), sin(aSwirl.x));
         float burst = hover * (0.24 + 0.78 * uCursorEnergy);
         float scatterAmt = (16.0 + 30.0 * aSwirl.y) * burst;
@@ -455,6 +457,9 @@
       vec3 col1 = mix(aSplashColor.rgb, infColor, smootherstep(0.0, 0.46, uT));
       vec3 col2 = mix(infColor, baseColor, smootherstep(0.54, 1.0, uT));
       vColor = mix(col1, col2, smootherstep(0.42, 0.58, uT));
+      if (cursorHover > 0.001) {
+        vColor = min(vec3(1.0), vColor * (1.0 + cursorHover * (0.20 + 0.22 * uCursorEnergy)));
+      }
     } else {
       vColor = baseColor;
     }
@@ -1062,8 +1067,9 @@
       const imgH = meta.height || 974;
       const imgAspect = imgH / imgW; // ~1.637 portrait
 
-      const maxParticles = geom.isMobile ? 6400 : 14500;
-      const targetH = this.vh * (geom.isMobile ? 0.78 : 0.84);
+      const isBigScreen = !geom.isMobile && this.vw >= 1024;
+      const maxParticles = geom.isMobile ? 6400 : (isBigScreen ? 16500 : 14500);
+      const targetH = this.vh * (geom.isMobile ? 0.78 : (isBigScreen ? 0.93 : 0.84));
       const targetW = Math.min(this.vw * 0.92, targetH / imgAspect);
       const finalH = targetW * imgAspect;
 
@@ -1496,7 +1502,7 @@
           gl.uniform2f(u.uCursorVel, this.cursorVelX, this.cursorVelY);
           gl.uniform1f(u.uCursorEnergy, this.cursorEnergy);
           gl.uniform1f(u.uCursorRadius, clamp(Math.min(this.vw, this.vh) * 0.095, 58, 105));
-          gl.uniform1f(u.uCursorActive, introT === 0 ? 0.0 : this.cursorActive);
+          gl.uniform1f(u.uCursorActive, this.cursorActive);
           gl.uniform1f(u.uScrambleTick, Math.floor(now * 0.021));
 
           gl.bindVertexArray(pb.vao);
