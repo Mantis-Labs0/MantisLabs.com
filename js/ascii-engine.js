@@ -223,12 +223,12 @@
 
       if (hover > 0.001) {
         vec2 dir = dist > 0.5 ? (toGlyph / dist) : vec2(cos(aSwirl.x), sin(aSwirl.x));
-        float burst = hover * (0.28 + 0.92 * uCursorEnergy);
-        float scatterAmt = (26.0 + 48.0 * aSwirl.y) * burst;
+        float burst = hover * (0.24 + 0.78 * uCursorEnergy);
+        float scatterAmt = (16.0 + 30.0 * aSwirl.y) * burst;
 
         // Swirl/push outward from cursor + pull slightly along cursor sweep direction
         screenPos += dir * scatterAmt;
-        screenPos += uCursorVel * hover * 0.42;
+        screenPos += uCursorVel * hover * 0.26;
 
         // Subtle luminous lift inside the cursor field
         shade = min(1.0, shade + hover * (0.18 + 0.22 * uCursorEnergy));
@@ -794,13 +794,7 @@
 
       window.addEventListener("pointermove", (e) => {
         if (e.pointerType === "touch") return;
-        const nx = (e.clientX / this.vw - 0.5) * 2;
-        const ny = (e.clientY / this.vh - 0.5) * 2;
-        // Subtle 3D tilt in radians (~4.5 deg max)
-        this.targetTiltY = nx * 0.082;
-        this.targetTiltX = -ny * 0.068;
-
-        // Track centered cursor coords & sweep velocity for subject scatter
+        // Track centered cursor coords & sweep velocity for tight local subject scatter (no image tilt)
         this.cursorTargetX = e.clientX - this.vw * 0.5;
         this.cursorTargetY = e.clientY - this.vh * 0.5;
         this.cursorActiveTarget = 1.0;
@@ -946,11 +940,11 @@
         gl.uniform1f(u.uScatterScale, scatterScale);
         gl.uniform1f(u.uColorProgress, colorProgress);
         gl.uniform1i(u.uPaletteMode, PALETTE_ID[this.paletteMode] ?? 0);
-        gl.uniform2f(u.uTilt, this.tiltX, this.tiltY);
+        gl.uniform2f(u.uTilt, 0.0, 0.0);
         gl.uniform2f(u.uCursorPx, this.cursorX, this.cursorY);
         gl.uniform2f(u.uCursorVel, this.cursorVelX, this.cursorVelY);
         gl.uniform1f(u.uCursorEnergy, this.cursorEnergy);
-        gl.uniform1f(u.uCursorRadius, clamp(Math.min(this.vw, this.vh) * 0.24, 140, 260));
+        gl.uniform1f(u.uCursorRadius, clamp(Math.min(this.vw, this.vh) * 0.095, 58, 105));
         gl.uniform1f(u.uCursorActive, this.cursorActive);
         gl.uniform1f(u.uScrambleTick, Math.floor(now * 0.021));
 
