@@ -14,7 +14,7 @@
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,500;1,600;1,700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="css/styles.css?v=splash-btn" />
+  <link rel="stylesheet" href="css/styles.css?v=splash-matrix" />
 </head>
 <body class="is-intro">
   <!-- Fixed 3D Perspective Stage & High-DPI ASCII Canvas -->
@@ -28,10 +28,25 @@
   <div class="crt-scanlines" aria-hidden="true"></div>
   <div class="crt-vignette" aria-hidden="true"></div>
 
-  <!-- Splash Screen CTA (holds emerald mantis until user clicks to scatter into main site) -->
+  <!-- Splash Screen CTA (holds emerald mantis until user clicks Enter after 10-line dotted matrix loads) -->
   <div id="splash-overlay" class="splash-overlay">
     <div class="splash-label">MANTIS LABS CORP</div>
-    <button id="btn-enter-site" class="splash-enter-btn" type="button">
+    <div id="splash-loader-wrap" class="splash-loader-wrap">
+      <div id="splash-matrix" class="splash-matrix" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Loading Mantis Labs">
+        <span class="matrix-line"><i></i><i></i><i></i><i></i></span>
+        <span class="matrix-line"><i></i><i></i><i></i><i></i></span>
+        <span class="matrix-line"><i></i><i></i><i></i><i></i></span>
+        <span class="matrix-line"><i></i><i></i><i></i><i></i></span>
+        <span class="matrix-line"><i></i><i></i><i></i><i></i></span>
+        <span class="matrix-line"><i></i><i></i><i></i><i></i></span>
+        <span class="matrix-line"><i></i><i></i><i></i><i></i></span>
+        <span class="matrix-line"><i></i><i></i><i></i><i></i></span>
+        <span class="matrix-line"><i></i><i></i><i></i><i></i></span>
+        <span class="matrix-line"><i></i><i></i><i></i><i></i></span>
+      </div>
+      <span id="splash-pct" class="splash-pct">0%</span>
+    </div>
+    <button id="btn-enter-site" class="splash-enter-btn is-waiting" type="button" disabled>
       <span>ENTER MANTIS LABS</span>
       <span class="splash-arrow" aria-hidden="true">→</span>
     </button>
@@ -405,6 +420,6 @@
   <script src="js/images-data.js?v=webgl120"></script>
   <script src="js/mobile-images-data.js?v=vertical1"></script>
   <script src="js/ascii-engine.js?v=splash-btn"></script>
-  <script src="js/app.js?v=splash-btn"></script>
+  <script src="js/app.js?v=splash-matrix"></script>
 </body>
 </html>

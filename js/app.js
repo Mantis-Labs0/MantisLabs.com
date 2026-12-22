@@ -373,11 +373,42 @@
     const specimenReadout = document.getElementById("specimen-readout");
     const scrollReadout = document.getElementById("scroll-readout");
     const splashOverlay = document.getElementById("splash-overlay");
+    const splashMatrix = document.getElementById("splash-matrix");
+    const splashMatrixLines = splashMatrix ? Array.from(splashMatrix.querySelectorAll(".matrix-line")) : [];
+    const splashPctEl = document.getElementById("splash-pct");
     const enterSiteBtn = document.getElementById("btn-enter-site");
     const glider = createJumpGlider();
     initTextContrastCursor();
 
     let enterRequested = false;
+    let engineReady = false;
+    let filledLines = 0;
+
+    function setMatrixProgress(linesCount) {
+      const clamped = Math.max(0, Math.min(10, linesCount));
+      filledLines = clamped;
+      const pct = clamped * 10;
+      splashMatrixLines.forEach((line, idx) => {
+        line.classList.toggle("filled", idx < clamped);
+      });
+      if (splashMatrix) splashMatrix.setAttribute("aria-valuenow", String(pct));
+      if (splashPctEl) splashPctEl.textContent = `${pct}%`;
+
+      if (clamped >= 10 && enterSiteBtn) {
+        enterSiteBtn.disabled = false;
+        enterSiteBtn.classList.remove("is-waiting");
+      }
+    }
+
+    // Step through the 10 dotted matrix lines (10% each); holds at 90% until engine decode completes
+    const matrixTimer = setInterval(() => {
+      if (filledLines < 9) {
+        setMatrixProgress(filledLines + 1);
+      } else if (engineReady) {
+        setMatrixProgress(10);
+        clearInterval(matrixTimer);
+      }
+    }, 95);
 
     function revealMainPage() {
       document.body.classList.remove("is-intro");
@@ -385,7 +416,7 @@
     }
 
     function enterMainSite() {
-      if (enterRequested) return;
+      if (enterRequested || filledLines < 10) return;
       enterRequested = true;
       if (splashOverlay) splashOverlay.classList.add("hidden");
       if (engine.splashPairBuffer) {
@@ -400,7 +431,7 @@
     }
 
     window.addEventListener("keydown", (e) => {
-      if (!enterRequested && document.body.classList.contains("is-intro") && (e.key === "Enter" || e.key === " ")) {
+      if (!enterRequested && filledLines >= 10 && document.body.classList.contains("is-intro") && (e.key === "Enter" || e.key === " ")) {
         e.preventDefault();
         enterMainSite();
       }
@@ -435,9 +466,10 @@
       splashImageData: window.MANTIS_SPLASH_IMAGE || null,
       onReady: () => {
         window.__mantisEngine = engine;
-        // If user clicked the Enter button while images were still decoding, scatter immediately
-        if (enterRequested && engine.introPhase === "hold") {
-          engine.skipIntro();
+        engineReady = true;
+        if (filledLines >= 9) {
+          setMatrixProgress(10);
+          clearInterval(matrixTimer);
         }
       },
       onIntroReveal: () => {
@@ -474,6 +506,7 @@
     try {
       await engine.init();
     } catch (err) {
+      engineReady = true;
       console.error(err);
     }
 
