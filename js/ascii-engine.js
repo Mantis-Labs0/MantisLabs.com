@@ -68,6 +68,11 @@
   uniform float uColorProgress;
   uniform int uPaletteMode;
   uniform vec2 uTilt;
+  uniform vec2 uCursorPx;
+  uniform vec2 uCursorVel;
+  uniform float uCursorEnergy;
+  uniform float uCursorRadius;
+  uniform float uCursorActive;
   uniform float uScrambleTick;
   uniform float uTotalGlyphs;
   uniform float uRampCount;
@@ -210,6 +215,34 @@
     float shade = mix(aMetaA.y, aMetaB.y, s);
     bool isFg = (useB ? aMetaB.z : aMetaA.z) > 0.5;
 
+    // Subject-only interactive cursor scatter + ASCII/number cycling (works when locked at t=0 or t=1!)
+    if (isFg && uCursorActive > 0.001) {
+      vec2 toGlyph = screenPos - uCursorPx;
+      float dist = length(toGlyph);
+      float hover = (1.0 - smoothstep(0.0, uCursorRadius, dist)) * uCursorActive;
+
+      if (hover > 0.001) {
+        vec2 dir = dist > 0.5 ? (toGlyph / dist) : vec2(cos(aSwirl.x), sin(aSwirl.x));
+        float burst = hover * (0.28 + 0.92 * uCursorEnergy);
+        float scatterAmt = (26.0 + 48.0 * aSwirl.y) * burst;
+
+        // Swirl/push outward from cursor + pull slightly along cursor sweep direction
+        screenPos += dir * scatterAmt;
+        screenPos += uCursorVel * hover * 0.42;
+
+        // Subtle luminous lift inside the cursor field
+        shade = min(1.0, shade + hover * (0.18 + 0.22 * uCursorEnergy));
+
+        // Cycle ASCII / numeric values on the hovered mantis subject glyphs
+        float scrambleChance = hover * (0.35 + 0.65 * uCursorEnergy);
+        float hc = hash11(aExtra.z * 1.13 + uScrambleTick);
+        if (hc < scrambleChance) {
+          float scIdx = floor(hash11(aExtra.z * 2.07 + uScrambleTick) * uScrambleCount);
+          glyphIdx = uRampCount + min(uScrambleCount - 1.0, scIdx);
+        }
+      }
+    }
+
     if (uDispersal > 0.14) {
       float h = hash11(aExtra.z + uScrambleTick);
       if (h < uDispersal * 0.68) {
@@ -341,6 +374,19 @@
       this.tiltX = 0;
       this.tiltY = 0;
 
+      // Subject-only cursor scatter field (centered px coords)
+      this.cursorX = 0;
+      this.cursorY = 0;
+      this.cursorTargetX = 0;
+      this.cursorTargetY = 0;
+      this.cursorVelX = 0;
+      this.cursorVelY = 0;
+      this.cursorEnergy = 0;
+      this.cursorActive = 0;
+      this.cursorActiveTarget = 0;
+      this.lastPointerX = null;
+      this.lastPointerY = null;
+
       // Critically-damped spring state for scroll progress [0 .. 4]
       this.targetProgress = 0;
       this.currentProgress = 0;
@@ -402,6 +448,11 @@
         uColorProgress: gl.getUniformLocation(this.program, "uColorProgress"),
         uPaletteMode: gl.getUniformLocation(this.program, "uPaletteMode"),
         uTilt: gl.getUniformLocation(this.program, "uTilt"),
+        uCursorPx: gl.getUniformLocation(this.program, "uCursorPx"),
+        uCursorVel: gl.getUniformLocation(this.program, "uCursorVel"),
+        uCursorEnergy: gl.getUniformLocation(this.program, "uCursorEnergy"),
+        uCursorRadius: gl.getUniformLocation(this.program, "uCursorRadius"),
+        uCursorActive: gl.getUniformLocation(this.program, "uCursorActive"),
         uScrambleTick: gl.getUniformLocation(this.program, "uScrambleTick"),
         uTotalGlyphs: gl.getUniformLocation(this.program, "uTotalGlyphs"),
         uRampCount: gl.getUniformLocation(this.program, "uRampCount"),
@@ -714,11 +765,36 @@
         // Subtle 3D tilt in radians (~4.5 deg max)
         this.targetTiltY = nx * 0.082;
         this.targetTiltX = -ny * 0.068;
+
+        // Track centered cursor coords & sweep velocity for subject scatter
+        this.cursorTargetX = e.clientX - this.vw * 0.5;
+        this.cursorTargetY = e.clientY - this.vh * 0.5;
+        this.cursorActiveTarget = 1.0;
+
+        if (this.lastPointerX !== null && this.lastPointerY !== null) {
+          const dx = e.clientX - this.lastPointerX;
+          const dy = e.clientY - this.lastPointerY;
+          const speed = Math.hypot(dx, dy);
+          this.cursorVelX = clamp(this.cursorVelX * 0.55 + dx * 2.1, -90, 90);
+          this.cursorVelY = clamp(this.cursorVelY * 0.55 + dy * 2.1, -90, 90);
+          this.cursorEnergy = Math.min(1.0, this.cursorEnergy + speed * 0.032);
+        }
+        this.lastPointerX = e.clientX;
+        this.lastPointerY = e.clientY;
+      }, { passive: true });
+
+      window.addEventListener("wheel", (e) => {
+        // Gentle subject-only numeric shimmer & scatter pulse on wheel flicks
+        const pulse = Math.min(0.65, Math.abs(e.deltaY) * 0.008);
+        this.cursorEnergy = Math.min(1.0, this.cursorEnergy + pulse);
       }, { passive: true });
 
       window.addEventListener("pointerleave", () => {
         this.targetTiltX = 0;
         this.targetTiltY = 0;
+        this.cursorActiveTarget = 0.0;
+        this.lastPointerX = null;
+        this.lastPointerY = null;
       });
     }
 
@@ -778,6 +854,17 @@
       this.tiltX += (this.targetTiltX - this.tiltX) * tiltAlpha;
       this.tiltY += (this.targetTiltY - this.tiltY) * tiltAlpha;
 
+      // Smooth cursor scatter field & velocity decay (auto-reassembles cleanly!)
+      const cursorAlpha = 1 - Math.exp(-16.0 * dt);
+      this.cursorX += (this.cursorTargetX - this.cursorX) * cursorAlpha;
+      this.cursorY += (this.cursorTargetY - this.cursorY) * cursorAlpha;
+      this.cursorActive += (this.cursorActiveTarget - this.cursorActive) * (1 - Math.exp(-10.0 * dt));
+
+      const velDecay = Math.exp(-9.0 * dt);
+      this.cursorVelX *= velDecay;
+      this.cursorVelY *= velDecay;
+      this.cursorEnergy *= Math.exp(-4.2 * dt);
+
       // Accurate real-time FPS counter
       this.frameCount++;
       const elapsed = now - this.fpsLastTime;
@@ -824,6 +911,11 @@
         gl.uniform1f(u.uColorProgress, colorProgress);
         gl.uniform1i(u.uPaletteMode, PALETTE_ID[this.paletteMode] ?? 0);
         gl.uniform2f(u.uTilt, this.tiltX, this.tiltY);
+        gl.uniform2f(u.uCursorPx, this.cursorX, this.cursorY);
+        gl.uniform2f(u.uCursorVel, this.cursorVelX, this.cursorVelY);
+        gl.uniform1f(u.uCursorEnergy, this.cursorEnergy);
+        gl.uniform1f(u.uCursorRadius, clamp(Math.min(this.vw, this.vh) * 0.24, 140, 260));
+        gl.uniform1f(u.uCursorActive, this.cursorActive);
         gl.uniform1f(u.uScrambleTick, Math.floor(now * 0.021));
 
         gl.bindVertexArray(pb.vao);
