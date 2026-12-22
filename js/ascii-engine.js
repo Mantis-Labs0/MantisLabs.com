@@ -557,6 +557,7 @@
       this.onReady = options.onReady || function () { };
       this.onIntroReveal = options.onIntroReveal || function () { };
       this.onIntroDone = options.onIntroDone || function () { };
+      this.onSplashLayout = options.onSplashLayout || function () { };
 
       this.offscreen = document.createElement("canvas");
       this.offCtx = this.offscreen.getContext("2d", { willReadFrequently: true });
@@ -627,6 +628,7 @@
       this.lastPointerY = null;
       this.lastPointerMoveTime = 0;
       this.splashFgMask = null;
+      this.splashLayout = null;
 
       // Critically-damped spring state for scroll progress [0 .. 4]
       this.targetProgress = 0;
@@ -1138,6 +1140,15 @@
       const totalH = rows * geom.cellH;
       const originX = -totalW * 0.5;
       const originY = -totalH * 0.5;
+
+      this.splashLayout = {
+        x: this.vw * 0.5 + originX,
+        y: this.vh * 0.5 + originY,
+        width: totalW,
+        height: totalH,
+        img
+      };
+      this.onSplashLayout(this.splashLayout);
 
       for (let row = 0; row < rows; row++) {
         const ny = row / rows;

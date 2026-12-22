@@ -374,6 +374,11 @@
     const scrollReadout = document.getElementById("scroll-readout");
     const splashOverlay = document.getElementById("splash-overlay");
     const splashBottomBlur = document.getElementById("splash-bottom-blur");
+    const splashMatrixBgCanvas = document.getElementById("splash-matrix-bg");
+    const splashMatrixBg =
+      splashMatrixBgCanvas && window.MantisSplashMatrix
+        ? new window.MantisSplashMatrix(splashMatrixBgCanvas)
+        : null;
     const splashMatrix = document.getElementById("splash-matrix");
     const splashMatrixLines = splashMatrix ? Array.from(splashMatrix.querySelectorAll(".matrix-line")) : [];
     const splashPctEl = document.getElementById("splash-pct");
@@ -394,6 +399,7 @@
       });
       if (splashMatrix) splashMatrix.setAttribute("aria-valuenow", String(pct));
       if (splashPctEl) splashPctEl.textContent = `${pct}%`;
+      if (splashMatrixBg) splashMatrixBg.setProgress(clamped / 10);
 
       if (clamped >= 10 && enterSiteBtn) {
         enterSiteBtn.disabled = false;
@@ -415,6 +421,7 @@
       document.body.classList.remove("is-intro");
       if (splashOverlay) splashOverlay.classList.add("hidden");
       if (splashBottomBlur) splashBottomBlur.classList.add("hidden");
+      if (splashMatrixBg) splashMatrixBg.dismiss();
     }
 
     function enterMainSite() {
@@ -422,6 +429,7 @@
       enterRequested = true;
       if (splashOverlay) splashOverlay.classList.add("hidden");
       if (splashBottomBlur) splashBottomBlur.classList.add("hidden");
+      if (splashMatrixBg) splashMatrixBg.dismiss();
       if (engine.splashPairBuffer) {
         engine.skipIntro();
       } else if (!engine.useWebGL || engine.frames.length > 0) {
@@ -474,6 +482,9 @@
           setMatrixProgress(10);
           clearInterval(matrixTimer);
         }
+      },
+      onSplashLayout: (layout) => {
+        if (splashMatrixBg) splashMatrixBg.setSplashLayout(layout);
       },
       onIntroReveal: () => {
         revealMainPage();
