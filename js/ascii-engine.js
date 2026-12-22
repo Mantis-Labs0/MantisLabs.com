@@ -79,6 +79,7 @@
   layout(location = 3) in vec3 aMetaB;
   layout(location = 4) in vec4 aSwirl;   // x: baseAngle, y: radialFactor, z: swirlDir, w: zBurstA
   layout(location = 5) in vec4 aExtra;   // x: zBurstB, y: fadeMode (-1,0,1), z: seed, w: unused
+  layout(location = 6) in vec4 aSplashColor; // rgb: emerald/OG-eye splash color, a: 1.0 if splash
 
   uniform vec2 uViewport;
   uniform vec2 uTileSize;
@@ -88,6 +89,7 @@
   uniform float uColorProgress;
   uniform int uPaletteMode;
   uniform int uLightMode;
+  uniform float uIntroMix;
   uniform vec2 uTilt;
   uniform vec2 uCursorPx;
   uniform vec2 uCursorVel;
@@ -354,7 +356,13 @@
     float u1 = (glyphIdx + 0.98) / uTotalGlyphs;
     vUv = vec2(mix(u0, u1, localUv.x), localUv.y);
 
-    vColor = getPaletteColor(isFg, shade, uPaletteMode, uColorProgress, uLightMode);
+    vec3 baseColor = getPaletteColor(isFg, shade, uPaletteMode, uColorProgress, uLightMode);
+    if (aSplashColor.a > 0.5 && uIntroMix > 0.001) {
+      float keepSplash = (1.0 - smoothstep(0.12, 0.88, s)) * uIntroMix;
+      vColor = mix(baseColor, aSplashColor.rgb, keepSplash);
+    } else {
+      vColor = baseColor;
+    }
     vAlpha = clamp(fade * clamp(proj, 0.3, 1.05), 0.0, 1.0);
   }
   `;
@@ -405,6 +413,35 @@
     return prog;
   }
 
+  const EMERALD_SPLASH_STOPS = [
+    [6, 78, 59],     // #064e3b deep emerald
+    [5, 150, 105],   // #059669 rich emerald
+    [16, 185, 129],  // #10b981 vibrant emerald
+    [110, 231, 183]  // #6ee7b7 luminous emerald highlight
+  ];
+
+  function sampleEmeraldSplash(t) {
+    const x = clamp(t, 0, 1) * (EMERALD_SPLASH_STOPS.length - 1);
+    const i = Math.min(EMERALD_SPLASH_STOPS.length - 2, Math.floor(x));
+    const f = x - i;
+    const a = EMERALD_SPLASH_STOPS[i];
+    const b = EMERALD_SPLASH_STOPS[i + 1];
+    return [
+      (a[0] + (b[0] - a[0]) * f) / 255,
+      (a[1] + (b[1] - a[1]) * f) / 255,
+      (a[2] + (b[2] - a[2]) * f) / 255
+    ];
+  }
+
+  function isSplashEyePixel(nx, ny) {
+    const lx = (nx - 0.195) / 0.174;
+    const ly = (ny - 0.425) / 0.128;
+    if (lx * lx + ly * ly <= 1.0) return true;
+    const rx = (nx - 0.805) / 0.174;
+    const ry = (ny - 0.425) / 0.128;
+    return rx * rx + ry * ry <= 1.0;
+  }
+
   class MantisAsciiEngine {
     constructor(options) {
       this.canvas = options.canvas;
@@ -412,10 +449,13 @@
       this.sections = options.sections;
       this.desktopImagesData = options.imagesData || [];
       this.mobileImagesData = options.mobileImagesData || null;
+      this.splashImageData = options.splashImageData || null;
       this.imagesData = this.desktopImagesData;
       this.usingMobileVerticalImages = false;
       this.onTelemetry = options.onTelemetry || function () {};
       this.onReady = options.onReady || function () {};
+      this.onIntroReveal = options.onIntroReveal || function () {};
+      this.onIntroDone = options.onIntroDone || function () {};
 
       this.offscreen = document.createElement("canvas");
       this.offCtx = this.offscreen.getContext("2d", { willReadFrequently: true });
@@ -437,6 +477,15 @@
       this.uniforms = null;
       this.atlasTexture = null;
       this.pairBuffers = []; // 4 VAOs+VBOs for adjacent pairs (0-1, 1-2, 2-3, 3-4)
+      this.splashPairBuffer = null;
+      this.decodedSplash = null;
+
+      // Splash-to-main-page intro scatter state ("hold" -> "morph" -> "done")
+      this.introPhase = this.splashImageData ? "hold" : "done";
+      this.introElapsed = 0;
+      this.introHoldDuration = 1.15;
+      this.introMorphDuration = 1.65;
+      this.introRevealed = !this.splashImageData;
 
       this.paletteMode = "MONO→GOLD→GREEN";
       this.scatterMode = "HIGH";
@@ -537,6 +586,7 @@
         uColorProgress: gl.getUniformLocation(this.program, "uColorProgress"),
         uPaletteMode: gl.getUniformLocation(this.program, "uPaletteMode"),
         uLightMode: gl.getUniformLocation(this.program, "uLightMode"),
+        uIntroMix: gl.getUniformLocation(this.program, "uIntroMix"),
         uTilt: gl.getUniformLocation(this.program, "uTilt"),
         uCursorPx: gl.getUniformLocation(this.program, "uCursorPx"),
         uCursorVel: gl.getUniformLocation(this.program, "uCursorVel"),
@@ -577,6 +627,15 @@
         });
       });
       this.decodedImages = await Promise.all(promises);
+
+      if (this.splashImageData && !this.decodedSplash) {
+        this.decodedSplash = await new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve({ meta: this.splashImageData, img });
+          img.onerror = () => resolve(null);
+          img.src = this.splashImageData.src;
+        });
+      }
     }
 
     cacheLayoutMetrics() {
@@ -860,8 +919,188 @@
           gl.vertexAttribDivisor(loc, 1);
         }
 
+        gl.disableVertexAttribArray(6);
         gl.bindVertexArray(null);
         this.pairBuffers.push({ vao, vbo, count, lenA, lenB });
+      }
+    }
+
+    /**
+     * Samples the splash mantis head image:
+     *  - Body/face/antennae/forelegs -> rich Emerald Green ASCII
+     *  - Left & right compound eyes -> exact original OG photographic eye colors
+     */
+    sampleSplashFrame(geom) {
+      if (!this.decodedSplash) return null;
+      const { img, meta } = this.decodedSplash;
+      const charAspect = 1.56;
+      const imgW = meta.width || 595;
+      const imgH = meta.height || 974;
+      const imgAspect = imgH / imgW; // ~1.637 portrait
+
+      const maxParticles = geom.isMobile ? 6400 : 14500;
+      const targetH = this.vh * (geom.isMobile ? 0.78 : 0.84);
+      const targetW = Math.min(this.vw * 0.92, targetH / imgAspect);
+      const finalH = targetW * imgAspect;
+
+      const cols = Math.max(54, Math.min(geom.cols, Math.round(targetW / geom.cellW)));
+      const rows = Math.max(40, Math.round(finalH / geom.cellH));
+
+      this.offscreen.width = cols;
+      this.offscreen.height = rows;
+      this.offCtx.clearRect(0, 0, cols, rows);
+      this.offCtx.imageSmoothingEnabled = true;
+      this.offCtx.imageSmoothingQuality = "high";
+      this.offCtx.drawImage(img, 0, 0, cols, rows);
+
+      const { data } = this.offCtx.getImageData(0, 0, cols, rows);
+      const particles = [];
+
+      const totalW = cols * geom.cellW;
+      const totalH = rows * geom.cellH;
+      const originX = -totalW * 0.5;
+      const originY = -totalH * 0.5;
+
+      for (let row = 0; row < rows; row++) {
+        const ny = row / rows;
+        for (let col = 0; col < cols; col++) {
+          const nx = col / cols;
+          const idx = (row * cols + col) * 4;
+          const r = data[idx];
+          const g = data[idx + 1];
+          const b = data[idx + 2];
+
+          const rawLum = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+          if (rawLum < 0.045) continue;
+
+          const lum = Math.pow(rawLum, 0.80);
+          const glyphIdx = Math.min(RAMP_COUNT - 1, Math.max(1, Math.floor(lum * (RAMP_COUNT - 0.01))));
+          const shade = clamp((lum - 0.04) / 0.90, 0, 1);
+
+          const isEye = isSplashEyePixel(nx, ny);
+          let sr, sg, sb;
+          if (isEye) {
+            // Preserve exact original OG mantis compound eye colors with gentle luminance pop
+            const lift = 1.06;
+            sr = clamp((r / 255) * lift, 0, 1);
+            sg = clamp((g / 255) * lift, 0, 1);
+            sb = clamp((b / 255) * lift, 0, 1);
+          } else {
+            // Luminous emerald green exoskeleton across face, antennae, and forelegs
+            const em = sampleEmeraldSplash(shade);
+            sr = em[0];
+            sg = em[1];
+            sb = em[2];
+          }
+
+          const x = originX + col * geom.cellW + geom.cellW * 0.5;
+          const y = originY + row * geom.cellH + geom.cellH * 0.5;
+          const baseAngle = Math.atan2(y, x);
+
+          const seed = row * cols + col;
+          const h1 = deterministicHash(seed * 3 + 1);
+          const h2 = deterministicHash(seed * 3 + 2);
+          const h3 = deterministicHash(seed * 3 + 3);
+
+          particles.push({
+            x,
+            y,
+            z: isEye ? -30 * lum : -14 * lum,
+            green: 1,
+            glyphIdx,
+            shade,
+            sr,
+            sg,
+            sb,
+            baseAngle,
+            radialFactor: 0.55 + h1 * 1.25,
+            swirlDir: h2 > 0.5 ? 1 : -1,
+            zBurst: (h3 - 0.42) * 1050,
+            scrambleSeed: h1 * 9999.0
+          });
+        }
+      }
+
+      if (particles.length > maxParticles) {
+        const sampled = [];
+        const step = particles.length / maxParticles;
+        for (let i = 0; i < maxParticles; i++) sampled.push(particles[Math.floor(i * step)]);
+        return sampled;
+      }
+      return particles;
+    }
+
+    buildWebGLSplashBuffer(geom) {
+      const gl = this.gl;
+      if (this.splashPairBuffer) {
+        if (this.splashPairBuffer.vao) gl.deleteVertexArray(this.splashPairBuffer.vao);
+        if (this.splashPairBuffer.vbo) gl.deleteBuffer(this.splashPairBuffer.vbo);
+        this.splashPairBuffer = null;
+      }
+      if (!this.decodedSplash || this.frames.length === 0) return;
+
+      const listA = this.sampleSplashFrame(geom);
+      if (!listA || listA.length === 0) return;
+      const listB = this.frames[0].particles;
+      const lenA = listA.length;
+      const lenB = listB.length;
+      const count = Math.max(lenA, lenB);
+
+      const floatsPerInstance = 24;
+      const stride = floatsPerInstance * 4;
+      const data = new Float32Array(count * floatsPerInstance);
+      let o = 0;
+
+      for (let i = 0; i < count; i++) {
+        const pA = i < lenA ? listA[i] : listA[i % lenA];
+        const pB = i < lenB ? listB[i] : listB[i % lenB];
+        const fadeMode = i >= lenA ? 1.0 : i >= lenB ? -1.0 : 0.0;
+
+        // loc 0: aPosA (3)
+        data[o++] = pA.x; data[o++] = pA.y; data[o++] = pA.z;
+        // loc 1: aPosB (3)
+        data[o++] = pB.x; data[o++] = pB.y; data[o++] = pB.z;
+        // loc 2: aMetaA (3)
+        data[o++] = pA.glyphIdx; data[o++] = pA.shade; data[o++] = pA.green;
+        // loc 3: aMetaB (3)
+        data[o++] = pB.glyphIdx; data[o++] = pB.shade; data[o++] = pB.green;
+        // loc 4: aSwirl (4)
+        data[o++] = pA.baseAngle; data[o++] = pA.radialFactor; data[o++] = pA.swirlDir; data[o++] = pA.zBurst;
+        // loc 5: aExtra (4)
+        data[o++] = pB.zBurst; data[o++] = fadeMode; data[o++] = pA.scrambleSeed; data[o++] = 0.0;
+        // loc 6: aSplashColor (4)
+        data[o++] = pA.sr; data[o++] = pA.sg; data[o++] = pA.sb; data[o++] = 1.0;
+      }
+
+      const vao = gl.createVertexArray();
+      const vbo = gl.createBuffer();
+      gl.bindVertexArray(vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+
+      const attribs = [
+        [0, 3, 0],
+        [1, 3, 12],
+        [2, 3, 24],
+        [3, 3, 36],
+        [4, 4, 48],
+        [5, 4, 64],
+        [6, 4, 80]
+      ];
+      for (const [loc, size, offset] of attribs) {
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, offset);
+        gl.vertexAttribDivisor(loc, 1);
+      }
+
+      gl.bindVertexArray(null);
+      this.splashPairBuffer = { vao, vbo, count, lenA, lenB };
+    }
+
+    skipIntro() {
+      if (this.introPhase === "hold") {
+        this.introPhase = "morph";
+        this.introElapsed = 0;
       }
     }
 
@@ -869,12 +1108,15 @@
       const geom = this.getGridGeometry();
       this.geom = geom;
       this.frames = this.decodedImages.map((entry) => this.sampleImageToFrame(entry.img, entry.meta, geom));
-      this.offscreen.width = 1;
-      this.offscreen.height = 1;
       if (this.useWebGL) {
         this.buildWebGLAtlas(geom);
         this.buildWebGLPairBuffers();
+        if (this.introPhase !== "done") {
+          this.buildWebGLSplashBuffer(geom);
+        }
       }
+      this.offscreen.width = 1;
+      this.offscreen.height = 1;
     }
 
     setPaletteMode(mode) {
@@ -1074,6 +1316,84 @@
 
       if (this.frames.length < 2) return;
 
+      // Splash-screen hold -> 3D scatter morph into first main-page mantis (00 full_mantis)
+      if (this.introPhase !== "done" && this.useWebGL && this.gl && this.splashPairBuffer) {
+        this.introElapsed += dt;
+        let introT = 0;
+
+        if (this.introPhase === "hold") {
+          introT = 0;
+          if (this.introElapsed >= this.introHoldDuration) {
+            this.introPhase = "morph";
+            this.introElapsed = 0;
+            const ov = document.getElementById("splash-overlay");
+            if (ov) ov.classList.add("hidden");
+          }
+        } else if (this.introPhase === "morph") {
+          const raw = clamp(this.introElapsed / this.introMorphDuration, 0, 1);
+          // Smooth cinematic ease-in-out curve
+          introT = raw < 0.5 ? 2 * raw * raw : 1 - Math.pow(-2 * raw + 2, 2) / 2;
+
+          if (!this.introRevealed && raw >= 0.65) {
+            this.introRevealed = true;
+            this.onIntroReveal();
+          }
+          if (raw >= 1.0) {
+            this.introPhase = "done";
+            if (!this.introRevealed) {
+              this.introRevealed = true;
+              this.onIntroReveal();
+            }
+            this.onIntroDone();
+            // Free splash GPU buffer once morph finishes
+            this.gl.deleteVertexArray(this.splashPairBuffer.vao);
+            this.gl.deleteBuffer(this.splashPairBuffer.vbo);
+            this.splashPairBuffer = null;
+          }
+        }
+
+        if (this.introPhase !== "done" && this.splashPairBuffer) {
+          const gl = this.gl;
+          const u = this.uniforms;
+          const pb = this.splashPairBuffer;
+          const introDispersal = introT > 0 && introT < 1 ? Math.pow(Math.sin(Math.PI * introT), 1.04) : 0;
+
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.useProgram(this.program);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, this.atlasTexture);
+
+          gl.uniform2f(u.uViewport, this.vw, this.vh);
+          gl.uniform2f(u.uTileSize, this.tileCssW, this.tileCssH);
+          gl.uniform1f(u.uT, introT);
+          gl.uniform1f(u.uDispersal, introDispersal);
+          gl.uniform1f(u.uScatterScale, 1.08);
+          gl.uniform1f(u.uColorProgress, 0.0);
+          gl.uniform1i(u.uPaletteMode, PALETTE_ID[this.paletteMode] ?? 0);
+          gl.uniform1i(u.uLightMode, this.lightMode ? 1 : 0);
+          gl.uniform1f(u.uIntroMix, 1.0);
+          gl.uniform2f(u.uTilt, 0.0, 0.0);
+          gl.uniform2f(u.uCursorPx, this.cursorX, this.cursorY);
+          gl.uniform2f(u.uCursorVel, this.cursorVelX, this.cursorVelY);
+          gl.uniform1f(u.uCursorEnergy, this.cursorEnergy);
+          gl.uniform1f(u.uCursorRadius, clamp(Math.min(this.vw, this.vh) * 0.095, 58, 105));
+          gl.uniform1f(u.uCursorActive, introT === 0 ? 0.0 : this.cursorActive);
+          gl.uniform1f(u.uScrambleTick, Math.floor(now * 0.021));
+
+          gl.bindVertexArray(pb.vao);
+          gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pb.count);
+          gl.bindVertexArray(null);
+          return;
+        }
+      } else if (this.introPhase !== "done") {
+        this.introPhase = "done";
+        if (!this.introRevealed) {
+          this.introRevealed = true;
+          this.onIntroReveal();
+        }
+        this.onIntroDone();
+      }
+
       const maxIdx = this.frames.length - 1;
       const clamped = clamp(this.currentProgress, 0, maxIdx);
       const pairIdx = Math.min(maxIdx - 1, Math.floor(clamped));
@@ -1111,7 +1431,9 @@
         gl.uniform1f(u.uColorProgress, colorProgress);
         gl.uniform1i(u.uPaletteMode, PALETTE_ID[this.paletteMode] ?? 0);
         gl.uniform1i(u.uLightMode, this.lightMode ? 1 : 0);
+        gl.uniform1f(u.uIntroMix, 0.0);
         gl.uniform2f(u.uTilt, 0.0, 0.0);
+        gl.vertexAttrib4f(6, 0.0, 0.0, 0.0, 0.0);
         gl.uniform2f(u.uCursorPx, this.cursorX, this.cursorY);
         gl.uniform2f(u.uCursorVel, this.cursorVelX, this.cursorVelY);
         gl.uniform1f(u.uCursorEnergy, this.cursorEnergy);

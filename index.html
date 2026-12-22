@@ -14,9 +14,9 @@
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,500;1,600;1,700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="css/styles.css?v=lightmode1" />
+  <link rel="stylesheet" href="css/styles.css?v=splash1" />
 </head>
-<body>
+<body class="is-intro">
   <!-- Fixed 3D Perspective Stage & High-DPI ASCII Canvas -->
   <div id="stage-3d" aria-hidden="true">
     <div id="stage-plane">
@@ -27,6 +27,12 @@
   <!-- CRT Scanlines & Edge Vignette -->
   <div class="crt-scanlines" aria-hidden="true"></div>
   <div class="crt-vignette" aria-hidden="true"></div>
+
+  <!-- Minimal Splash Loading Caption (fades out as emerald mantis scatters into main page) -->
+  <div id="splash-overlay" class="splash-overlay" aria-hidden="true">
+    <div class="splash-label">MANTIS LABS CORP</div>
+    <div class="splash-bar"><span class="splash-bar-fill"></span></div>
+  </div>
 
   <!-- Top Terminal Chrome -->
   <header class="chrome-bar chrome-top">
@@ -388,10 +394,11 @@
     </section>
   </main>
 
-  <!-- Bundled Image Data URIs (Desktop 16:9 + Mobile 9:16) + WebGL2 120 FPS Engine + UI Controller -->
+  <!-- Bundled Image Data URIs (Splash + Desktop 16:9 + Mobile 9:16) + WebGL2 120 FPS Engine + UI Controller -->
+  <script src="js/splash-image-data.js?v=splash1"></script>
   <script src="js/images-data.js?v=webgl120"></script>
   <script src="js/mobile-images-data.js?v=vertical1"></script>
-  <script src="js/ascii-engine.js?v=lightmode1"></script>
-  <script src="js/app.js?v=lightmode1"></script>
+  <script src="js/ascii-engine.js?v=splash1"></script>
+  <script src="js/app.js?v=splash1"></script>
 </body>
 </html>

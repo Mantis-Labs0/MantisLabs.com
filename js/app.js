@@ -264,7 +264,16 @@
 
     const specimenReadout = document.getElementById("specimen-readout");
     const scrollReadout = document.getElementById("scroll-readout");
+    const splashOverlay = document.getElementById("splash-overlay");
     const glider = createJumpGlider();
+
+    function revealMainPage() {
+      document.body.classList.remove("is-intro");
+      if (splashOverlay) splashOverlay.classList.add("hidden");
+    }
+
+    // Safety fallback: never stay locked on splash even if WebGL fails
+    const introSafetyTimer = setTimeout(revealMainPage, 3600);
 
     let isLightMode = false;
     let lightInk = "EMERALD"; // "EMERALD" | "BLACK"
@@ -292,8 +301,28 @@
       sections,
       imagesData: window.MANTIS_IMAGES || [],
       mobileImagesData: window.MANTIS_MOBILE_IMAGES || null,
+      splashImageData: window.MANTIS_SPLASH_IMAGE || null,
       onReady: () => {
         window.__mantisEngine = engine;
+        // Allow click, tap, or wheel during splash hold to immediately scatter into main page
+        const triggerEarly = () => {
+          if (engine.introPhase === "hold") {
+            engine.skipIntro();
+            if (splashOverlay) splashOverlay.classList.add("hidden");
+          }
+        };
+        window.addEventListener("pointerdown", triggerEarly, { once: true, passive: true });
+        window.addEventListener("wheel", triggerEarly, { once: true, passive: true });
+      },
+      onIntroReveal: () => {
+        clearTimeout(introSafetyTimer);
+        revealMainPage();
+      },
+      onIntroDone: () => {
+        clearTimeout(introSafetyTimer);
+        revealMainPage();
+        engine.cacheLayoutMetrics();
+        engine.updateScrollTarget();
       },
       onTelemetry: (t) => {
         const scrollTxt = `${String(t.scrollPct).padStart(3, "0")}%`;
