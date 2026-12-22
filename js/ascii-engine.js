@@ -625,6 +625,8 @@
       this.cursorActiveTarget = 0;
       this.lastPointerX = null;
       this.lastPointerY = null;
+      this.lastPointerMoveTime = 0;
+      this.splashFgMask = null;
 
       // Critically-damped spring state for scroll progress [0 .. 4]
       this.targetProgress = 0;
@@ -967,7 +969,53 @@
         particles = sampledBg.concat(fg);
       }
 
-      return { meta, cols, rows, cellW, cellH, particles };
+      const fgMask = this.buildFgHitMask(particles);
+      return { meta, cols, rows, cellW, cellH, particles, fgMask };
+    }
+
+    buildFgHitMask(particles) {
+      const G = 32;
+      const mask = new Uint8Array(G * G);
+      const vw = Math.max(1, this.vw);
+      const vh = Math.max(1, this.vh);
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        if (!p.green) continue;
+        const gx = clamp(Math.floor(((p.x + vw * 0.5) / vw) * G), 0, G - 1);
+        const gy = clamp(Math.floor(((p.y + vh * 0.5) / vh) * G), 0, G - 1);
+        for (let dy = -1; dy <= 1; dy++) {
+          const ny = gy + dy;
+          if (ny < 0 || ny >= G) continue;
+          for (let dx = -1; dx <= 1; dx++) {
+            const nx = gx + dx;
+            if (nx < 0 || nx >= G) continue;
+            mask[ny * G + nx] = 1;
+          }
+        }
+      }
+      return mask;
+    }
+
+    isCursorOverActiveImage(clientX, clientY) {
+      const G = 32;
+      const vw = Math.max(1, this.vw);
+      const vh = Math.max(1, this.vh);
+      if (clientX < 0 || clientX > vw || clientY < 0 || clientY > vh) return false;
+
+      let mask = null;
+      if (this.introPhase === "hold") {
+        mask = this.splashFgMask;
+      } else if (this.introPhase === "morph") {
+        return false;
+      } else if (this.frames.length > 0) {
+        const idx = Math.round(clamp(this.currentProgress, 0, this.frames.length - 1));
+        mask = this.frames[idx] && this.frames[idx].fgMask;
+      }
+      if (!mask) return false;
+
+      const gx = clamp(Math.floor((clientX / vw) * G), 0, G - 1);
+      const gy = clamp(Math.floor((clientY / vh) * G), 0, G - 1);
+      return mask[gy * G + gx] === 1;
     }
 
     /**
@@ -1171,6 +1219,7 @@
 
       const listA = this.sampleSplashFrame(geom);
       if (!listA || listA.length === 0) return;
+      this.splashFgMask = this.buildFgHitMask(listA);
       const listB = this.frames[0].particles;
       const lenA = listA.length;
       const lenB = listB.length;
@@ -1334,12 +1383,34 @@
 
       window.addEventListener("scroll", () => this.updateScrollTarget(), { passive: true });
 
+      const UI_OVERLAY_SELECTOR =
+        ".hero-block, .term-card, .project-card, .chrome-bar, .splash-overlay, .jump-rail";
+
+      const resetCursorScatter = () => {
+        this.targetTiltX = 0;
+        this.targetTiltY = 0;
+        this.cursorActiveTarget = 0.0;
+        this.lastPointerX = null;
+        this.lastPointerY = null;
+      };
+
       window.addEventListener("pointermove", (e) => {
         if (e.pointerType === "touch") return;
+
+        // If cursor is over a UI card/chrome or off the mantis image, smoothly return image to default
+        const onUiOverlay = Boolean(
+          e.target && typeof e.target.closest === "function" && e.target.closest(UI_OVERLAY_SELECTOR)
+        );
+        if (onUiOverlay || !this.isCursorOverActiveImage(e.clientX, e.clientY)) {
+          resetCursorScatter();
+          return;
+        }
+
         // Track centered cursor coords & sweep velocity for tight local subject scatter (no image tilt)
         this.cursorTargetX = e.clientX - this.vw * 0.5;
         this.cursorTargetY = e.clientY - this.vh * 0.5;
         this.cursorActiveTarget = 1.0;
+        this.lastPointerMoveTime = performance.now();
 
         if (this.lastPointerX !== null && this.lastPointerY !== null) {
           const dx = e.clientX - this.lastPointerX;
@@ -1353,19 +1424,17 @@
         this.lastPointerY = e.clientY;
       }, { passive: true });
 
-      window.addEventListener("wheel", (e) => {
-        // Gentle subject-only numeric shimmer & scatter pulse on wheel flicks
-        const pulse = Math.min(0.65, Math.abs(e.deltaY) * 0.008);
-        this.cursorEnergy = Math.min(1.0, this.cursorEnergy + pulse);
+      window.addEventListener("wheel", () => {
+        // Return any active cursor scatter to default while scrolling between specimens
+        resetCursorScatter();
       }, { passive: true });
 
-      window.addEventListener("pointerleave", () => {
-        this.targetTiltX = 0;
-        this.targetTiltY = 0;
-        this.cursorActiveTarget = 0.0;
-        this.lastPointerX = null;
-        this.lastPointerY = null;
+      document.documentElement.addEventListener("mouseleave", resetCursorScatter);
+      document.addEventListener("pointerleave", resetCursorScatter);
+      window.addEventListener("pointerout", (e) => {
+        if (!e.relatedTarget) resetCursorScatter();
       });
+      window.addEventListener("blur", resetCursorScatter);
     }
 
     updateScrollTarget() {
@@ -1424,16 +1493,31 @@
       this.tiltX += (this.targetTiltX - this.tiltX) * tiltAlpha;
       this.tiltY += (this.targetTiltY - this.tiltY) * tiltAlpha;
 
-      // Smooth cursor scatter field & velocity decay (auto-reassembles cleanly!)
+      // Auto-settle back to crisp default image if cursor stops moving over the image
+      if (this.cursorActiveTarget > 0.0 && (now - this.lastPointerMoveTime) > 320) {
+        this.cursorActiveTarget = 0.0;
+        this.lastPointerX = null;
+        this.lastPointerY = null;
+      }
+
+      // Smooth cursor scatter field & velocity decay (auto-reassembles cleanly to 100% default!)
       const cursorAlpha = 1 - Math.exp(-16.0 * dt);
       this.cursorX += (this.cursorTargetX - this.cursorX) * cursorAlpha;
       this.cursorY += (this.cursorTargetY - this.cursorY) * cursorAlpha;
-      this.cursorActive += (this.cursorActiveTarget - this.cursorActive) * (1 - Math.exp(-10.0 * dt));
+      const activeRate = this.cursorActiveTarget > 0.5 ? 16.0 : 9.5;
+      this.cursorActive += (this.cursorActiveTarget - this.cursorActive) * (1 - Math.exp(-activeRate * dt));
 
       const velDecay = Math.exp(-9.0 * dt);
       this.cursorVelX *= velDecay;
       this.cursorVelY *= velDecay;
-      this.cursorEnergy *= Math.exp(-4.2 * dt);
+      this.cursorEnergy *= Math.exp(-4.8 * dt);
+
+      if (this.cursorActiveTarget === 0.0 && this.cursorActive < 0.002) {
+        this.cursorActive = 0.0;
+        this.cursorEnergy = 0.0;
+        this.cursorVelX = 0.0;
+        this.cursorVelY = 0.0;
+      }
 
       // Accurate real-time FPS counter
       this.frameCount++;
