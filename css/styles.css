@@ -21,11 +21,32 @@
   --grey-light: #8d948d;
 
   --text-primary: #ffffff;
-  --text-secondary: #e2e8e2;
-  --text-muted: #a6b0a6;
+  --text-secondary: #e8eee8;
+  --text-muted: #b8c2b8;
 
-  --halo-strong: 0 2px 12px rgba(0, 0, 0, 0.98), 0 0 30px rgba(6, 8, 6, 0.95);
-  --halo-soft: 0 2px 10px rgba(0, 0, 0, 0.96), 0 0 20px rgba(6, 8, 6, 0.88);
+  --letter-border: #040604;
+  --halo-strong:
+    -1.5px -1.5px 0 #040604,
+     1.5px -1.5px 0 #040604,
+    -1.5px  1.5px 0 #040604,
+     1.5px  1.5px 0 #040604,
+     0px   -2px   0 #040604,
+     0px    2px   0 #040604,
+    -2px    0px   0 #040604,
+     2px    0px   0 #040604,
+     0 2px 10px rgba(0, 0, 0, 0.98),
+     0 0 22px rgba(4, 6, 4, 0.95);
+  --halo-soft:
+    -1px -1px 0 #040604,
+     1px -1px 0 #040604,
+    -1px  1px 0 #040604,
+     1px  1px 0 #040604,
+     0   -1.5px 0 #040604,
+     0    1.5px 0 #040604,
+    -1.5px 0   0 #040604,
+     1.5px 0   0 #040604,
+     0 2px 8px rgba(0, 0, 0, 0.96),
+     0 0 16px rgba(4, 6, 4, 0.90);
 
   --font-mono: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-sans: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
@@ -672,71 +693,51 @@ main#anatomy-scroll {
   z-index: 1;
 }
 
+/* Fully transparent card containers — zero box backdrop over the ASCII mantis */
 .hero-block::before,
 .term-card::before,
 .project-card::before {
-  content: "";
-  position: absolute;
-  inset: -38px -42px;
-  z-index: 0;
-  pointer-events: none;
-  background: rgba(10, 12, 10, 0.78);
-  backdrop-filter: blur(22px) saturate(135%);
-  -webkit-backdrop-filter: blur(22px) saturate(135%);
-  -webkit-mask-image:
-    linear-gradient(
-      to right,
-      transparent 0px,
-      rgba(0, 0, 0, 0.16) 18px,
-      rgba(0, 0, 0, 0.62) 40px,
-      #000 66px,
-      #000 calc(100% - 66px),
-      rgba(0, 0, 0, 0.62) calc(100% - 40px),
-      rgba(0, 0, 0, 0.16) calc(100% - 18px),
-      transparent 100%
-    ),
-    linear-gradient(
-      to bottom,
-      transparent 0px,
-      rgba(0, 0, 0, 0.16) 18px,
-      rgba(0, 0, 0, 0.62) 38px,
-      #000 62px,
-      #000 calc(100% - 62px),
-      rgba(0, 0, 0, 0.62) calc(100% - 38px),
-      rgba(0, 0, 0, 0.16) calc(100% - 18px),
-      transparent 100%
-    );
-  -webkit-mask-composite: source-in;
-  mask-image:
-    linear-gradient(
-      to right,
-      transparent 0px,
-      rgba(0, 0, 0, 0.16) 18px,
-      rgba(0, 0, 0, 0.62) 40px,
-      #000 66px,
-      #000 calc(100% - 66px),
-      rgba(0, 0, 0, 0.62) calc(100% - 40px),
-      rgba(0, 0, 0, 0.16) calc(100% - 18px),
-      transparent 100%
-    ),
-    linear-gradient(
-      to bottom,
-      transparent 0px,
-      rgba(0, 0, 0, 0.16) 18px,
-      rgba(0, 0, 0, 0.62) 38px,
-      #000 62px,
-      #000 calc(100% - 62px),
-      rgba(0, 0, 0, 0.62) calc(100% - 38px),
-      rgba(0, 0, 0, 0.16) calc(100% - 18px),
-      transparent 100%
-    );
-  mask-composite: intersect;
-  transform: translateZ(0);
-  transition: background-color 200ms ease;
+  content: none;
+  display: none;
 }
 
-.hero-block::before {
-  background: rgba(10, 12, 10, 0.68);
+/* Crisp outer letter borders (stroke painted strictly behind fill) for effortless readability */
+.hero-title,
+.section-heading,
+.project-name,
+.metric-val {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 4px var(--letter-border);
+}
+
+.hero-tagline,
+.section-copy,
+.cap-title,
+.project-summary,
+.team-name {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 3px var(--letter-border);
+}
+
+.eyebrow,
+.hero-meta-chip,
+.term-card-header,
+.metric-lbl,
+.cap-idx,
+.cap-desc,
+.project-tag,
+.project-meta,
+.team-badge,
+.team-role,
+.team-bio,
+.field-label,
+.field-input,
+.field-textarea,
+.field-select,
+.submit-btn,
+.terminal-output {
+  paint-order: stroke fill;
+  -webkit-text-stroke: 2.2px var(--letter-border);
 }
 
 .eyebrow {
@@ -864,7 +865,7 @@ main#anatomy-scroll {
 
 .section-copy {
   font-size: clamp(1.02rem, 1.25vw, 1.16rem);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.6;
   color: var(--text-secondary);
   text-shadow: var(--halo-soft);
@@ -885,7 +886,7 @@ main#anatomy-scroll {
 }
 
 .metric-box {
-  background: rgba(10, 12, 10, 0.34);
+  background: transparent;
   border: none;
   border-radius: 8px;
   padding: 13px 15px;
@@ -897,7 +898,7 @@ main#anatomy-scroll {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   color: var(--green-neon);
-  text-shadow: 0 0 18px var(--accent-glow), var(--halo-soft);
+  text-shadow: var(--halo-strong);
   margin-bottom: 4px;
 }
 
@@ -924,15 +925,15 @@ main#anatomy-scroll {
 }
 
 .cap-item {
-  background: rgba(10, 12, 10, 0.34);
+  background: transparent;
   border: none;
   border-radius: 8px;
   padding: 15px 16px;
-  transition: background-color 180ms ease, transform 180ms ease;
+  transition: transform 180ms ease;
 }
 
 .cap-item:hover {
-  background: rgba(16, 24, 18, 0.56);
+  background: transparent;
   transform: translateY(-2px);
 }
 
@@ -955,7 +956,7 @@ main#anatomy-scroll {
 
 .cap-desc {
   font-size: 0.94rem;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.52;
   color: var(--text-secondary);
   text-shadow: var(--halo-soft);
@@ -998,10 +999,6 @@ main#anatomy-scroll {
   transform: translateY(-2px);
 }
 
-.project-card:hover::before {
-  background: rgba(14, 20, 15, 0.84);
-}
-
 .project-top {
   display: flex;
   align-items: center;
@@ -1026,9 +1023,10 @@ main#anatomy-scroll {
   letter-spacing: 0.06em;
   padding: 4px 10px;
   border-radius: 3px;
-  background: var(--accent-tint);
-  border: none;
+  background: transparent;
+  border: 1px solid var(--green-mid);
   color: var(--green-peak);
+  text-shadow: var(--halo-soft);
 }
 
 .project-summary {
@@ -1071,14 +1069,14 @@ main#anatomy-scroll {
 }
 
 .team-node {
-  background: rgba(10, 12, 10, 0.34);
+  background: transparent;
   border: none;
   border-radius: 8px;
   padding: 15px;
 }
 
 .team-node.open-slot {
-  background: rgba(10, 12, 10, 0.22);
+  background: transparent;
 }
 
 .team-head {
@@ -1102,14 +1100,16 @@ main#anatomy-scroll {
   font-weight: 700;
   padding: 3px 7px;
   border-radius: 3px;
-  border: none;
+  border: 1px solid var(--green-mid);
   color: var(--green-peak);
-  background: var(--accent-tint);
+  background: transparent;
+  text-shadow: var(--halo-soft);
 }
 
 .open-slot .team-badge {
   color: var(--grey-light);
-  background: rgba(24, 27, 24, 0.52);
+  background: transparent;
+  border-color: var(--grey-mid);
 }
 
 .team-role {
@@ -1123,7 +1123,7 @@ main#anatomy-scroll {
 
 .team-bio {
   font-size: 0.9rem;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.5;
   color: var(--text-secondary);
   text-shadow: var(--halo-soft);
@@ -1156,12 +1156,13 @@ main#anatomy-scroll {
 .field-textarea,
 .field-select {
   width: 100%;
-  background: rgba(10, 12, 10, 0.46);
-  border: none;
-  border-bottom: 1.5px solid rgba(141, 148, 141, 0.28);
+  background: transparent;
+  border: 1px solid rgba(141, 148, 141, 0.34);
+  border-bottom: 1.5px solid var(--green-mid);
   border-radius: 6px;
   padding: 11px 13px;
   color: var(--text-primary);
+  text-shadow: var(--halo-soft);
   font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 600;
@@ -1169,10 +1170,22 @@ main#anatomy-scroll {
   transition: background-color 150ms ease, border-color 150ms ease;
 }
 
+.field-select option {
+  background-color: var(--bg-void);
+  color: var(--text-primary);
+}
+
+.field-input::placeholder,
+.field-textarea::placeholder {
+  color: var(--text-muted);
+  text-shadow: var(--halo-soft);
+}
+
 .field-input:focus,
 .field-textarea:focus,
 .field-select:focus {
-  background: rgba(12, 18, 13, 0.68);
+  background: rgba(10, 12, 10, 0.24);
+  border-color: var(--green-neon);
   border-bottom-color: var(--green-neon);
 }
 
@@ -1183,9 +1196,10 @@ main#anatomy-scroll {
 
 .submit-btn {
   appearance: none;
-  border: none;
-  background: var(--accent-tint);
+  border: 1.5px solid var(--green-neon);
+  background: transparent;
   color: var(--green-peak);
+  text-shadow: var(--halo-soft);
   font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 800;
@@ -1193,11 +1207,11 @@ main#anatomy-scroll {
   padding: 13px 18px;
   border-radius: 5px;
   cursor: pointer;
-  transition: background 160ms ease, color 160ms ease;
+  transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
 }
 
 .submit-btn:hover {
-  background: var(--accent-glow);
+  background: var(--accent-tint);
   color: #ffffff;
 }
 
@@ -1206,13 +1220,14 @@ main#anatomy-scroll {
   margin-top: 8px;
   padding: 12px;
   border-radius: 6px;
-  border: none;
-  background: rgba(10, 18, 11, 0.72);
+  border: 1px solid var(--green-mid);
+  background: transparent;
   font-family: var(--font-mono);
   font-size: 12px;
   font-weight: 600;
   line-height: 1.55;
   color: var(--green-peak);
+  text-shadow: var(--halo-soft);
   white-space: pre-wrap;
 }
 
@@ -1248,11 +1263,6 @@ main#anatomy-scroll {
 }
 
 @media (max-width: 768px) {
-  :root {
-    --halo-strong: 0 2px 10px rgba(0, 0, 0, 0.96);
-    --halo-soft: 0 1px 6px rgba(0, 0, 0, 0.92);
-  }
-
   .crt-scanlines,
   .crt-vignette {
     display: none;
@@ -1333,55 +1343,6 @@ main#anatomy-scroll {
     justify-content: flex-start;
   }
 
-  .hero-block::before,
-  .term-card::before,
-  .project-card::before {
-    inset: -28px -14px;
-    background: rgba(10, 12, 10, 0.84);
-    backdrop-filter: blur(18px) saturate(135%);
-    -webkit-backdrop-filter: blur(18px) saturate(135%);
-    -webkit-mask-image:
-      linear-gradient(
-        to right,
-        transparent 0px,
-        rgba(0, 0, 0, 0.45) 14px,
-        #000 28px,
-        #000 calc(100% - 28px),
-        rgba(0, 0, 0, 0.45) calc(100% - 14px),
-        transparent 100%
-      ),
-      linear-gradient(
-        to bottom,
-        transparent 0px,
-        rgba(0, 0, 0, 0.24) 16px,
-        rgba(0, 0, 0, 0.72) 32px,
-        #000 48px,
-        #000 calc(100% - 40px),
-        rgba(0, 0, 0, 0.35) calc(100% - 16px),
-        transparent 100%
-      );
-    mask-image:
-      linear-gradient(
-        to right,
-        transparent 0px,
-        rgba(0, 0, 0, 0.45) 14px,
-        #000 28px,
-        #000 calc(100% - 28px),
-        rgba(0, 0, 0, 0.45) calc(100% - 14px),
-        transparent 100%
-      ),
-      linear-gradient(
-        to bottom,
-        transparent 0px,
-        rgba(0, 0, 0, 0.24) 16px,
-        rgba(0, 0, 0, 0.72) 32px,
-        #000 48px,
-        #000 calc(100% - 40px),
-        rgba(0, 0, 0, 0.35) calc(100% - 16px),
-        transparent 100%
-      );
-  }
-
   .hero-block {
     width: 100%;
     max-width: 100%;
@@ -1442,7 +1403,7 @@ main#anatomy-scroll {
   }
 
   .metric-box {
-    background: rgba(18, 22, 18, 0.62);
+    background: transparent;
     padding: 11px 12px;
   }
 
@@ -1463,7 +1424,7 @@ main#anatomy-scroll {
 
   .cap-item,
   .team-node {
-    background: rgba(18, 22, 18, 0.62);
+    background: transparent;
     padding: 13px 14px;
   }
 
@@ -1535,7 +1496,7 @@ main#anatomy-scroll {
   .field-select {
     font-size: 16px;
     padding: 12px 13px;
-    background: rgba(16, 20, 16, 0.78);
+    background: transparent;
   }
 
   .submit-btn {
@@ -1576,8 +1537,29 @@ html.light-mode .ink-toggle-btn {
 html.light-mode {
   --bg-void: #f4f2ec;
   --grey-light: #7c827c;
-  --halo-strong: 0 1px 14px rgba(244, 242, 236, 0.96), 0 0 26px rgba(244, 242, 236, 0.92);
-  --halo-soft: 0 1px 10px rgba(244, 242, 236, 0.94);
+  --letter-border: #f4f2ec;
+  --halo-strong:
+    -1.5px -1.5px 0 #f4f2ec,
+     1.5px -1.5px 0 #f4f2ec,
+    -1.5px  1.5px 0 #f4f2ec,
+     1.5px  1.5px 0 #f4f2ec,
+     0px   -2px   0 #f4f2ec,
+     0px    2px   0 #f4f2ec,
+    -2px    0px   0 #f4f2ec,
+     2px    0px   0 #f4f2ec,
+     0 1px 10px rgba(244, 242, 236, 0.98),
+     0 0 20px rgba(244, 242, 236, 0.94);
+  --halo-soft:
+    -1px -1px 0 #f4f2ec,
+     1px -1px 0 #f4f2ec,
+    -1px  1px 0 #f4f2ec,
+     1px  1px 0 #f4f2ec,
+     0   -1.5px 0 #f4f2ec,
+     0    1.5px 0 #f4f2ec,
+    -1.5px 0   0 #f4f2ec,
+     1.5px 0   0 #f4f2ec,
+     0 1px 8px rgba(244, 242, 236, 0.96),
+     0 0 14px rgba(244, 242, 236, 0.92);
 }
 
 /* Text Ink Option 1: Emerald Green */
@@ -1642,75 +1624,59 @@ html.light-mode .jump-dot .dot-node {
   border-color: rgba(20, 24, 20, 0.35);
 }
 
-html.light-mode .hero-block::before,
-html.light-mode .term-card::before,
-html.light-mode .project-card::before {
-  background: rgba(244, 242, 236, 0.84);
-}
-
-html.light-mode .hero-block::before {
-  background: rgba(244, 242, 236, 0.78);
-}
-
-html.light-mode .project-card:hover::before {
-  background: rgba(244, 242, 236, 0.90);
-}
-
 html.light-mode .metric-box,
 html.light-mode .cap-item,
 html.light-mode .team-node {
-  background: rgba(20, 24, 20, 0.04);
+  background: transparent;
   border: none;
 }
 
 html.light-mode .team-node.open-slot {
-  background: rgba(20, 24, 20, 0.025);
+  background: transparent;
   border: none;
 }
 
 html.light-mode .open-slot .team-badge {
-  background: rgba(20, 24, 20, 0.08);
+  background: transparent;
+  border-color: rgba(20, 24, 20, 0.28);
   color: var(--text-muted);
 }
 
 html.light-mode .field-input,
 html.light-mode .field-textarea,
 html.light-mode .field-select {
-  background: rgba(20, 24, 20, 0.05);
-  border: none;
-  border-bottom: 1.5px solid rgba(20, 24, 20, 0.24);
+  background: transparent;
+  border: 1px solid rgba(20, 24, 20, 0.22);
+  border-bottom: 1.5px solid rgba(20, 24, 20, 0.36);
   color: var(--text-primary);
 }
 
 html.light-mode .field-input:focus,
 html.light-mode .field-textarea:focus,
 html.light-mode .field-select:focus {
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(244, 242, 236, 0.35);
+  border-color: var(--green-neon);
   border-bottom-color: var(--green-neon);
 }
 
 html.light-mode .submit-btn {
-  background: var(--accent-tint);
+  background: transparent;
+  border-color: var(--green-neon);
   color: var(--green-peak);
 }
 
 html.light-mode .submit-btn:hover {
-  background: var(--accent-glow);
+  background: var(--accent-tint);
   color: var(--text-primary);
 }
 
 html.light-mode .terminal-output {
-  background: rgba(20, 24, 20, 0.07);
+  background: transparent;
+  border-color: var(--green-mid);
   color: var(--text-primary);
 }
 
 @media (max-width: 768px) {
-  html.light-mode .hero-block::before,
-  html.light-mode .term-card::before,
-  html.light-mode .project-card::before {
-    background: rgba(244, 242, 236, 0.90);
-  }
-
   html.light-mode .hero-tagline,
   html.light-mode .section-copy {
     color: var(--text-secondary);
@@ -1719,13 +1685,13 @@ html.light-mode .terminal-output {
   html.light-mode .metric-box,
   html.light-mode .cap-item,
   html.light-mode .team-node {
-    background: rgba(232, 230, 222, 0.78);
+    background: transparent;
   }
 
   html.light-mode .field-input,
   html.light-mode .field-textarea,
   html.light-mode .field-select {
-    background: rgba(255, 255, 255, 0.78);
+    background: transparent;
   }
 
   html.light-mode .chrome-bar {
