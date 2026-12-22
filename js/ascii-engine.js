@@ -290,7 +290,6 @@
 
   void main() {
     float mask = texture(uAtlas, vUv).a;
-    if (mask < 0.04) discard;
     fragColor = vec4(vColor, mask * vAlpha);
   }
   `;
@@ -362,7 +361,11 @@
 
       this.vw = window.innerWidth;
       this.vh = window.innerHeight;
-      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.isTouchDevice = Boolean(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+      this.isMobile = this.vw < 640 || this.isTouchDevice;
+      this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.25 : 2);
+      this.lastResizeW = this.vw;
+      this.lastResizeH = this.vh;
 
       // Cached layout metrics (never queried during scroll or rAF)
       this.sectionCenters = [];
@@ -492,12 +495,12 @@
       const isTablet = this.vw >= 640 && this.vw < 960;
       const isMedium = this.vw >= 960 && this.vw < 1200;
 
-      const cols = isMobile ? 116 : isTablet ? 168 : isMedium ? 216 : 256;
-      const maxParticles = isMobile ? 7000 : isTablet ? 12000 : 16800;
+      const cols = isMobile ? 88 : isTablet ? 152 : isMedium ? 216 : 256;
+      const maxParticles = isMobile ? 4200 : isTablet ? 9800 : 16800;
 
       const charAspect = 1.56;
       const imgAspect = 756 / 1344;
-      const rows = Math.max(36, Math.round((cols * imgAspect) / charAspect));
+      const rows = Math.max(32, Math.round((cols * imgAspect) / charAspect));
 
       const usableW = this.vw * (isMobile ? 0.98 : 0.97);
       const usableH = this.vh * 0.92;
@@ -505,7 +508,7 @@
       const cellW = Math.min(usableW / cols, usableH / (rows * charAspect));
       const cellH = cellW * charAspect;
 
-      return { cols, rows, cellW, cellH, maxParticles };
+      return { cols, rows, cellW, cellH, maxParticles, isMobile };
     }
 
     /**
@@ -542,8 +545,8 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
-      this.tileCssW = geom.cellW * 1.48;
-      this.tileCssH = geom.cellH * 1.38;
+      this.tileCssW = geom.cellW * (geom.isMobile ? 1.26 : 1.48);
+      this.tileCssH = geom.cellH * (geom.isMobile ? 1.20 : 1.38);
     }
 
     sampleImageToFrame(img, meta, geom) {
@@ -718,6 +721,8 @@
       const geom = this.getGridGeometry();
       this.geom = geom;
       this.frames = this.decodedImages.map((entry) => this.sampleImageToFrame(entry.img, entry.meta, geom));
+      this.offscreen.width = 1;
+      this.offscreen.height = 1;
       if (this.useWebGL) {
         this.buildWebGLAtlas(geom);
         this.buildWebGLPairBuffers();
@@ -735,7 +740,11 @@
     resizeCanvas() {
       this.vw = window.innerWidth;
       this.vh = window.innerHeight;
-      this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.isTouchDevice = Boolean(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+      this.isMobile = this.vw < 640 || this.isTouchDevice;
+      this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.25 : 2);
+      this.lastResizeW = this.vw;
+      this.lastResizeH = this.vh;
       this.canvas.width = Math.floor(this.vw * this.dpr);
       this.canvas.height = Math.floor(this.vh * this.dpr);
 
@@ -750,16 +759,41 @@
       window.addEventListener("resize", () => {
         clearTimeout(this._resizeTimer);
         this._resizeTimer = setTimeout(() => {
+          const newW = window.innerWidth;
+          const newH = window.innerHeight;
+          const widthChanged = Math.abs(newW - this.lastResizeW) > 1;
+          const heightDelta = Math.abs(newH - this.lastResizeH);
+
+          // Ignore mobile URL-bar show/hide height changes so scrolling never rebuilds VBOs
+          if (!widthChanged && this.isMobile && heightDelta < 180) {
+            this.vh = newH;
+            this.cacheLayoutMetrics();
+            this.updateScrollTarget();
+            return;
+          }
+
           this.resizeCanvas();
           this.cacheLayoutMetrics();
           this.rebuildAllFrames();
           this.updateScrollTarget();
-        }, 120);
+        }, 160);
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          if (this._rafId) {
+            cancelAnimationFrame(this._rafId);
+            this._rafId = null;
+          }
+        } else if (!this._rafId) {
+          this.start();
+        }
       });
 
       window.addEventListener("scroll", () => this.updateScrollTarget(), { passive: true });
 
       window.addEventListener("pointermove", (e) => {
+        if (e.pointerType === "touch") return;
         const nx = (e.clientX / this.vw - 0.5) * 2;
         const ny = (e.clientY / this.vh - 0.5) * 2;
         // Subtle 3D tilt in radians (~4.5 deg max)
@@ -881,10 +915,12 @@
       const pairIdx = Math.min(maxIdx - 1, Math.floor(clamped));
       const rawFrac = clamped - pairIdx;
 
+      // 85% construction snap-lock: once an image is >= 85% constructed
+      // (rawFrac >= 0.85 going down or rawFrac <= 0.15 going up), lock cleanly to 100%
       let t = 0;
-      if (rawFrac <= 0.10) t = 0;
-      else if (rawFrac >= 0.90) t = 1;
-      else t = (rawFrac - 0.10) / 0.80;
+      if (rawFrac <= 0.15) t = 0;
+      else if (rawFrac >= 0.85) t = 1;
+      else t = (rawFrac - 0.15) / 0.70;
 
       const dispersal = t > 0 && t < 1 ? Math.pow(Math.sin(Math.PI * t), 1.12) : 0;
       const colorProgress = clamp(clamped / maxIdx, 0, 1);
@@ -952,6 +988,9 @@
           scrollPct: clamp(scrollPct, 0, 100),
           scrollRatio: colorProgress,
           colorProgress,
+          progress: clamped,
+          targetProgress: this.targetProgress,
+          isLocked: t === 0 || t === 1,
           cols: this.geom.cols,
           rows: this.geom.rows,
           particles: activeCount,

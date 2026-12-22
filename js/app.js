@@ -67,29 +67,37 @@
     let startY = 0;
     let targetY = 0;
     let startTime = 0;
-    const duration = 680;
+    let duration = 680;
+    let isGliding = false;
 
     function stop() {
+      isGliding = false;
       if (rafId) {
         cancelAnimationFrame(rafId);
         rafId = null;
       }
     }
 
-    function glideTo(y) {
+    function glideTo(y, customDuration) {
       stop();
       startY = window.scrollY;
       targetY = Math.max(0, Math.min(document.documentElement.scrollHeight - window.innerHeight, y));
+      if (Math.abs(targetY - startY) < 2) return;
+      duration = customDuration || 680;
       startTime = performance.now();
+      isGliding = true;
 
       function step(now) {
         const p = Math.min(1, (now - startTime) / duration);
-        // Quintic ease-in-out
-        const eased = p < 0.5 ? 16 * p * p * p * p * p : 1 - Math.pow(-2 * p + 2, 5) / 2;
+        // Smooth quintic ease-out for magnetic snaps, ease-in-out for long jumps
+        const eased = customDuration
+          ? 1 - Math.pow(1 - p, 4)
+          : p < 0.5 ? 16 * p * p * p * p * p : 1 - Math.pow(-2 * p + 2, 5) / 2;
         window.scrollTo(0, startY + (targetY - startY) * eased);
         if (p < 1) {
           rafId = requestAnimationFrame(step);
         } else {
+          isGliding = false;
           rafId = null;
         }
       }
@@ -101,7 +109,97 @@
     window.addEventListener("pointerdown", stop, { passive: true });
     window.addEventListener("keydown", stop, { passive: true });
 
-    return { glideTo, stop };
+    return {
+      glideTo,
+      stop,
+      isActive: () => isGliding
+    };
+  }
+
+  /**
+   * 85% Construction Page Snap-Lock:
+   * When scrolling brings a specimen to >= 85% construction (within 0.15 of a
+   * section stop), smoothly snaps the viewport onto that section so all text
+   * aligns cleanly in its negative-space pocket around the mantis.
+   * Never fights active touch drags or scrolling inside tall sections.
+   */
+  function initSectionSnapLock(engine, sections, glider) {
+    let snapTimer = null;
+    let pointerDown = false;
+    let lockedSection = 0;
+
+    function getSnapYForSection(idx) {
+      const el = sections[idx];
+      if (!el) return 0;
+      if (idx === 0) return 0;
+      const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      // On tall mobile sections, snap to top of section so headings aren't skipped
+      if (el.offsetHeight > window.innerHeight * 1.2) {
+        return Math.max(0, Math.min(maxY, el.offsetTop - 52));
+      }
+      // Align section center to the engine's exact 0.45 anchor (progress === idx)
+      const ideal = el.offsetTop + el.offsetHeight * 0.45 - window.innerHeight * 0.45;
+      return Math.max(0, Math.min(maxY, ideal));
+    }
+
+    function evaluateSnap() {
+      if (pointerDown || glider.isActive()) return;
+      const p = engine.targetProgress;
+      const nearest = Math.round(p);
+      const dist = Math.abs(p - nearest);
+
+      // Clear lock once user scrolls clearly out of the locked section
+      if (lockedSection !== -1 && Math.abs(p - lockedSection) > 0.22) {
+        lockedSection = -1;
+      }
+
+      // Trigger snap-lock when specimen is >= 85% constructed (dist <= 0.15)
+      if (dist <= 0.15 && nearest !== lockedSection) {
+        const snapY = getSnapYForSection(nearest);
+        const delta = Math.abs(window.scrollY - snapY);
+        lockedSection = nearest;
+        if (delta > 6 && delta < window.innerHeight * 0.55) {
+          glider.glideTo(snapY, 340);
+        }
+      }
+    }
+
+    window.addEventListener("scroll", () => {
+      if (glider.isActive()) return;
+      const p = engine.targetProgress;
+      if (lockedSection !== -1 && Math.abs(p - lockedSection) > 0.22) {
+        lockedSection = -1;
+      }
+      clearTimeout(snapTimer);
+      snapTimer = setTimeout(evaluateSnap, 110);
+    }, { passive: true });
+
+    window.addEventListener("touchstart", () => {
+      pointerDown = true;
+      clearTimeout(snapTimer);
+    }, { passive: true });
+
+    window.addEventListener("touchend", () => {
+      pointerDown = false;
+      clearTimeout(snapTimer);
+      snapTimer = setTimeout(evaluateSnap, 130);
+    }, { passive: true });
+
+    window.addEventListener("pointerdown", () => {
+      pointerDown = true;
+      clearTimeout(snapTimer);
+    }, { passive: true });
+
+    window.addEventListener("pointerup", () => {
+      pointerDown = false;
+    }, { passive: true });
+
+    return {
+      setLocked: (idx) => {
+        lockedSection = idx;
+      },
+      getSnapYForSection
+    };
   }
 
   document.addEventListener("DOMContentLoaded", async () => {
@@ -165,6 +263,8 @@
       console.error(err);
     }
 
+    const snapLock = initSectionSnapLock(engine, sections, glider);
+
     if (paletteBtn) {
       paletteBtn.addEventListener("click", () => {
         paletteIdx = (paletteIdx + 1) % PALETTES.length;
@@ -192,7 +292,13 @@
         const targetEl = targetId && targetId.length > 1 ? document.querySelector(targetId) : null;
         if (targetEl) {
           e.preventDefault();
-          glider.glideTo(targetEl.offsetTop);
+          const idx = sections.indexOf(targetEl);
+          if (idx !== -1) {
+            snapLock.setLocked(idx);
+            glider.glideTo(snapLock.getSnapYForSection(idx));
+          } else {
+            glider.glideTo(targetEl.offsetTop);
+          }
         }
       });
     });

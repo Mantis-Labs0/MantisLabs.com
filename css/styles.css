@@ -365,24 +365,31 @@ main#anatomy-scroll {
   justify-content: flex-start;
 }
 
-/* ---------- 00: HERO (Bottom-left pocket leaves full mantis silhouette open) ---------- */
+/* ---------- 00: HERO (Top-right dark pocket leaves full mantis silhouette completely open) ---------- */
 
 #hero {
   min-height: 104vh;
-  align-items: flex-end;
-  padding-bottom: 72px;
+  align-items: flex-start;
+  padding-top: clamp(72px, 9.5vh, 112px);
+  padding-bottom: 48px;
+}
+
+#hero .section-inner {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .hero-block {
-  max-width: 660px;
+  max-width: min(640px, 50vw);
+  text-align: right;
   border: none;
   box-shadow: none;
   border-radius: 0;
-  padding: clamp(16px, 2.6vw, 28px);
+  padding: clamp(14px, 2.2vw, 24px);
   background: radial-gradient(
-    ellipse at 20% 68%,
+    ellipse at 76% 36%,
     rgba(10, 12, 10, 0.58) 0%,
-    rgba(10, 12, 10, 0.24) 60%,
+    rgba(10, 12, 10, 0.22) 62%,
     rgba(10, 12, 10, 0) 100%
   );
 }
@@ -423,8 +430,9 @@ main#anatomy-scroll {
   line-height: 1.52;
   color: var(--text-secondary);
   text-shadow: var(--halo-soft);
-  max-width: 48ch;
-  margin-bottom: 26px;
+  max-width: 44ch;
+  margin-left: auto;
+  margin-bottom: 0;
 }
 
 .hero-actions {
@@ -881,9 +889,11 @@ main#anatomy-scroll {
 /* ---------- Responsive Breakpoints ---------- */
 
 @media (max-width: 1100px) {
+  .hero-block,
   .vision-card,
   .arms-panel {
     width: min(560px, 100%);
+    max-width: min(560px, 100%);
   }
 
   .thorax-layout {
@@ -904,10 +914,26 @@ main#anatomy-scroll {
 }
 
 @media (max-width: 768px) {
+  :root {
+    --halo-strong: 0 1px 6px rgba(0, 0, 0, 0.92);
+    --halo-soft: 0 1px 4px rgba(0, 0, 0, 0.88);
+  }
+
+  .crt-scanlines,
+  .crt-vignette {
+    display: none;
+  }
+
+  .scroll-cue {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
   .chrome-bar {
     padding: 8px 12px;
     font-size: 11px;
     gap: 6px;
+    background: rgba(10, 12, 10, 0.94);
   }
 
   .chrome-brand-group,
