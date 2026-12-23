@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests" />
   <title>Mantis Labs Corp</title>
   <meta
     name="description"
@@ -14,7 +16,7 @@
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,500;1,600;1,700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="css/styles.css?v=splash-matrix3" />
+  <link rel="stylesheet" href="css/styles.css?v=sec1" />
 </head>
 <body class="is-intro">
   <!-- Fixed 3D Perspective Stage & High-DPI ASCII Canvas -->
@@ -366,6 +368,7 @@
               Send a brief for custom engineering, PulseDesk pilots, or hardware-software builds.
             </p>
             <form id="terminal-contact-form" class="term-form">
+              <input type="text" name="website" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true" />
               <div class="field-group">
                 <label class="field-label" for="contact-name">OPERATOR_NAME</label>
                 <input
@@ -375,6 +378,7 @@
                   type="text"
                   placeholder="e.g. Alex Vance"
                   required
+                  maxlength="120"
                 />
               </div>
 
@@ -387,6 +391,7 @@
                   type="email"
                   placeholder="alex@company.com"
                   required
+                  maxlength="160"
                 />
               </div>
 
@@ -409,6 +414,7 @@
                   class="field-textarea"
                   placeholder="Describe timeline, constraints, and target system..."
                   required
+                  maxlength="2000"
                 ></textarea>
               </div>
 
@@ -427,6 +433,6 @@
   <script src="js/mobile-images-data.js?v=vertical1"></script>
   <script src="js/ascii-engine.js?v=splash-matrix1"></script>
   <script src="js/splash-matrix.js?v=splash-matrix3"></script>
-  <script src="js/app.js?v=splash-matrix1"></script>
+  <script src="js/app.js?v=sec1"></script>
 </body>
 </html>

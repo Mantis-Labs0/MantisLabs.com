@@ -476,7 +476,6 @@
       mobileImagesData: window.MANTIS_MOBILE_IMAGES || null,
       splashImageData: window.MANTIS_SPLASH_IMAGE || null,
       onReady: () => {
-        window.__mantisEngine = engine;
         engineReady = true;
         if (filledLines >= 9) {
           setMatrixProgress(10);
@@ -571,7 +570,7 @@
     anchorLinks.forEach((link) => {
       link.addEventListener("click", (e) => {
         const targetId = link.getAttribute("href");
-        const targetEl = targetId && targetId.length > 1 ? document.querySelector(targetId) : null;
+        const targetEl = targetId && targetId.length > 1 ? document.getElementById(targetId.slice(1)) : null;
         if (targetEl) {
           e.preventDefault();
           const idx = sections.indexOf(targetEl);
@@ -587,21 +586,70 @@
 
     const form = document.getElementById("terminal-contact-form");
     const output = document.getElementById("terminal-output");
+    const ALLOWED_SCOPES = new Set([
+      "AI & Autonomous Systems",
+      "3D / Spatial Web",
+      "High-Frequency Infra",
+      "Embedded / Edge Firmware",
+      "PulseDesk Demo"
+    ]);
+    const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    let lastSubmitTime = 0;
+
+    function sanitizeInline(val, maxLen) {
+      return String(val || "")
+        .replace(/[\u0000-\u001F\u007F]/g, " ")
+        .trim()
+        .slice(0, maxLen);
+    }
+
+    function generateTicketId() {
+      const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const bytes = new Uint8Array(6);
+      if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+        window.crypto.getRandomValues(bytes);
+      } else {
+        for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+      }
+      let code = "ML-";
+      for (let i = 0; i < bytes.length; i++) code += alphabet[bytes[i] % alphabet.length];
+      return code;
+    }
 
     if (form && output) {
       form.addEventListener("submit", (e) => {
         e.preventDefault();
-        const name = (form.elements.name.value || "").trim();
-        const email = (form.elements.email.value || "").trim();
-        const scope = form.elements.scope.value;
-        const brief = (form.elements.brief.value || "").trim();
+        if (form.elements.website && form.elements.website.value) {
+          form.reset();
+          return;
+        }
 
-        const ticketId = "ML-" + Math.random().toString(36).substring(2, 7).toUpperCase();
+        const nowMs = Date.now();
+        if (nowMs - lastSubmitTime < 5000) {
+          output.textContent = "[RATE_LIMIT] Please wait a few seconds before sending another transmission.";
+          output.classList.add("visible");
+          return;
+        }
+
+        const name = sanitizeInline(form.elements.name.value, 120);
+        const email = sanitizeInline(form.elements.email.value, 160);
+        const rawScope = String(form.elements.scope.value || "");
+        const scope = ALLOWED_SCOPES.has(rawScope) ? rawScope : "AI & Autonomous Systems";
+        const brief = String(form.elements.brief.value || "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, 2000);
+
+        if (!name || !EMAIL_PATTERN.test(email) || !brief) {
+          output.textContent = "[REJECTED] Provide a valid operator name, return email address, and payload brief.";
+          output.classList.add("visible");
+          return;
+        }
+
+        lastSubmitTime = nowMs;
+        const ticketId = generateTicketId();
         const timestamp = new Date().toISOString();
 
         output.textContent =
           `[QUEUED] Ticket ${ticketId}\n` +
-          `[OK] sender="${name || "OPERATOR"}" <${email}>\n` +
+          `[OK] sender="${name}" <${email}>\n` +
           `[OK] scope="${scope}" · payload=${brief.length}B\n` +
           `Transmission logged at ${timestamp}. Mantis Labs engineering will respond on your channel.`;
         output.classList.add("visible");
