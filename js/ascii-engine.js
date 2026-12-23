@@ -584,7 +584,7 @@
       this.splashTargetIndex = 0;
 
       // Splash-to-main-page intro scatter state ("hold" -> "morph" -> "done")
-      const skipSplash = Boolean(opts.skipSplash || !this.splashImageData);
+      const skipSplash = Boolean(options.skipSplash || !this.splashImageData);
       this.introPhase = skipSplash ? "done" : "hold";
       this.introElapsed = 0;
       this.introHoldDuration = 1.15;
