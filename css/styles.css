@@ -1910,6 +1910,10 @@ html.light-mode .terminal-output {
   box-shadow: 0 0 18px rgba(34, 197, 94, 0.12);
 }
 
+#abdomen .team-node:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
 #abdomen .team-node.open-slot {
   background: rgba(5, 9, 6, 0.46);
   border-style: dashed;
