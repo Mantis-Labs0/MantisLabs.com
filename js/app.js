@@ -754,10 +754,11 @@
           const timestamp = (data && data.created_at) || new Date().toISOString();
           const bytes = (data && typeof data.brief_bytes === "number") ? data.brief_bytes : brief.length;
 
+          const emailLine = data && data.email_sent ? "\n[DISPATCHED] Alert sent to Mantis Labs inbox." : "";
           output.textContent =
             `[STORED] Ticket ${ticketId}\n` +
             `[OK] sender="${name}" <${email}>\n` +
-            `[OK] scope="${scope}" · payload=${bytes}B\n` +
+            `[OK] scope="${scope}" · payload=${bytes}B${emailLine}\n` +
             `Persisted at ${timestamp}. Mantis Labs engineering will respond on your channel.`;
           form.reset();
         } catch (_) {

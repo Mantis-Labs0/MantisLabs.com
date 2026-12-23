@@ -7,17 +7,23 @@ validation, honeypot filtering, distributed Postgres rate limiting, admin listin
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
+import html
 import json
+import logging
 import os
 import re
 import secrets
+import smtplib
+import ssl
 import tempfile
 import threading
 import time
 from collections import defaultdict, deque
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
+from email.message import EmailMessage
 from pathlib import Path
 from typing import Deque, Dict, List, Literal, Optional
 from uuid import uuid4
@@ -54,6 +60,9 @@ ENABLE_API_DOCS = os.getenv("ENABLE_API_DOCS", "false").lower() == "true"
 _submissions_lock = threading.Lock()
 _rate_limit_lock = threading.Lock()
 _contact_hits: Dict[str, Deque[float]] = defaultdict(deque)
+logger = logging.getLogger("mantis.api")
+
+IST_TZ = timezone(timedelta(hours=5, minutes=30))
 
 
 # ---------- Config & Security Helpers ----------
@@ -65,6 +74,20 @@ def _supabase_config() -> Optional[tuple[str, str, str]]:
     if url and key and ingest:
         return (url, key, ingest)
     return None
+
+
+def _gmail_config() -> Optional[tuple[str, str, str]]:
+    gmail_user = os.getenv("GMAIL_USER", "").strip()
+    # Strip spaces Google displays between 4-char blocks in App Passwords
+    app_password = os.getenv("GMAIL_APP_PASSWORD", "").replace(" ", "").strip()
+    notify_to = os.getenv("CONTACT_NOTIFY_EMAIL", gmail_user or "mantislabs01@gmail.com").strip()
+    if gmail_user and app_password and notify_to:
+        return (gmail_user, app_password, notify_to)
+    return None
+
+
+def _safe_header(value: str) -> str:
+    return value.replace("\r", " ").replace("\n", " ").strip()
 
 
 def _clean_inline(value: str) -> str:
@@ -187,6 +210,7 @@ class ContactSubmissionOut(BaseModel):
     status: str = "new"
     created_at: str
     storage: Literal["supabase", "local", "filtered"] = "supabase"
+    email_sent: bool = False
 
 
 class AdminSubmissionRecord(BaseModel):
@@ -279,6 +303,115 @@ async def _supabase_list_submissions(cfg: tuple[str, str, str], limit: int) -> L
     return data if isinstance(data, list) else []
 
 
+def _send_gmail_notification_sync(
+    cfg: tuple[str, str, str],
+    *,
+    record_id: str,
+    ticket_id: str,
+    payload: ContactSubmissionIn,
+    created_at_iso: str,
+) -> None:
+    gmail_user, app_password, notify_to = cfg
+
+    try:
+        dt_utc = datetime.fromisoformat(created_at_iso.replace("Z", "+00:00"))
+    except ValueError:
+        dt_utc = datetime.now(timezone.utc)
+    ts_ist = dt_utc.astimezone(IST_TZ).strftime("%d %b %Y, %I:%M %p IST")
+    ts_utc = dt_utc.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+
+    safe_name = _safe_header(payload.name)
+    safe_email = _safe_header(payload.email)
+    safe_scope = _safe_header(payload.scope)
+    safe_ticket = _safe_header(ticket_id)
+
+    msg = EmailMessage()
+    msg["Subject"] = f"[Mantis Labs] New Brief {safe_ticket} — {safe_scope} ({safe_name})"
+    msg["From"] = f"Mantis Labs Uplink <{_safe_header(gmail_user)}>"
+    msg["To"] = _safe_header(notify_to)
+    msg["Reply-To"] = safe_email
+
+    plain_body = (
+        f"MANTIS LABS CORP — NEW CLIENT TRANSMISSION\n"
+        f"{'=' * 48}\n\n"
+        f"Ticket ID      : {safe_ticket}\n"
+        f"Received       : {ts_ist} ({ts_utc})\n"
+        f"Operator Name  : {safe_name}\n"
+        f"Return Email   : {safe_email}\n"
+        f"Mission Scope  : {safe_scope}\n"
+        f"Database ID    : {record_id}\n\n"
+        f"REQUIREMENTS / PAYLOAD BRIEF:\n"
+        f"{'-' * 48}\n"
+        f"{payload.brief}\n"
+        f"{'-' * 48}\n\n"
+        f"Reply directly to this email to respond to {safe_name} ({safe_email}).\n"
+    )
+    msg.set_content(plain_body)
+
+    esc_ticket = html.escape(safe_ticket)
+    esc_name = html.escape(safe_name)
+    esc_email = html.escape(safe_email)
+    esc_scope = html.escape(safe_scope)
+    esc_id = html.escape(record_id)
+    esc_brief = html.escape(payload.brief).replace("\n", "<br>")
+
+    html_body = f"""<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:24px;background:#0a0c0a;color:#e2e8e2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+  <div style="max-width:620px;margin:0 auto;background:#0e1410;border:1px solid #22c55e;border-radius:10px;overflow:hidden;">
+    <div style="padding:16px 22px;background:#122016;border-bottom:1px solid #1f3d28;">
+      <div style="font-family:monospace;font-size:11px;letter-spacing:0.14em;color:#4ade80;font-weight:700;">MANTIS LABS CORP // SECURE CHANNEL</div>
+      <div style="font-size:20px;font-weight:800;color:#ffffff;margin-top:4px;">New Transmission · {esc_ticket}</div>
+    </div>
+    <div style="padding:22px;">
+      <table style="width:100%;border-collapse:collapse;font-size:14px;margin-bottom:18px;">
+        <tr><td style="padding:6px 0;color:#8d948d;width:140px;font-family:monospace;font-size:12px;">OPERATOR_NAME</td><td style="padding:6px 0;color:#ffffff;font-weight:700;">{esc_name}</td></tr>
+        <tr><td style="padding:6px 0;color:#8d948d;font-family:monospace;font-size:12px;">RETURN_ADDRESS</td><td style="padding:6px 0;"><a href="mailto:{esc_email}" style="color:#4ade80;text-decoration:none;font-weight:600;">{esc_email}</a></td></tr>
+        <tr><td style="padding:6px 0;color:#8d948d;font-family:monospace;font-size:12px;">MISSION_SCOPE</td><td style="padding:6px 0;color:#fde68a;font-weight:700;">{esc_scope}</td></tr>
+        <tr><td style="padding:6px 0;color:#8d948d;font-family:monospace;font-size:12px;">RECEIVED</td><td style="padding:6px 0;color:#cbd5cb;">{html.escape(ts_ist)} <span style="color:#788278;font-size:12px;">({html.escape(ts_utc)})</span></td></tr>
+      </table>
+      <div style="font-family:monospace;font-size:12px;color:#4ade80;letter-spacing:0.08em;margin-bottom:8px;">&gt; PAYLOAD_BRIEF</div>
+      <div style="background:#070a08;border:1px solid #1f3d28;border-left:3px solid #22c55e;border-radius:6px;padding:14px 16px;color:#f0f5f0;font-size:14px;line-height:1.6;">{esc_brief}</div>
+      <div style="margin-top:18px;padding-top:12px;border-top:1px dashed #1f3d28;font-family:monospace;font-size:11px;color:#788278;">
+        DB_ID: {esc_id} · Hit Reply in Gmail to respond directly to {esc_name}.
+      </div>
+    </div>
+  </div>
+</body>
+</html>"""
+    msg.add_alternative(html_body, subtype="html")
+
+    ssl_ctx = ssl.create_default_context()
+    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=8, context=ssl_ctx) as smtp:
+        smtp.login(gmail_user, app_password)
+        smtp.send_message(msg)
+
+
+async def _try_send_email_alert(
+    *,
+    record_id: str,
+    ticket_id: str,
+    payload: ContactSubmissionIn,
+    created_at_iso: str,
+) -> bool:
+    cfg = _gmail_config()
+    if not cfg:
+        return False
+    try:
+        await asyncio.to_thread(
+            _send_gmail_notification_sync,
+            cfg,
+            record_id=record_id,
+            ticket_id=ticket_id,
+            payload=payload,
+            created_at_iso=created_at_iso,
+        )
+        return True
+    except Exception as exc:
+        logger.error("Gmail SMTP alert failed for ticket %s: %s", ticket_id, exc)
+        return False
+
+
 def _load_local_submissions() -> List[dict]:
     if not SUBMISSIONS_PATH.exists():
         return []
@@ -350,10 +483,12 @@ async def add_api_security_headers(request: Request, call_next) -> Response:
 @app.get("/api/health")
 def health_check() -> dict:
     sb = _supabase_config()
+    gm = _gmail_config()
     return {
         "status": "ok",
         "service": "Mantis Labs Corp API",
         "database": "supabase" if sb else "local-fallback",
+        "email_notifications": "configured" if gm else "awaiting_app_password",
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
 
@@ -412,16 +547,26 @@ async def create_submission(request: Request, payload: ContactSubmissionIn) -> C
             ip_hash=ip_hash,
             user_agent=request.headers.get("user-agent"),
         )
+        record_id = str(row["id"])
+        final_ticket = str(row["ticket_id"])
+        created_at = str(row["created_at"])
+        email_sent = await _try_send_email_alert(
+            record_id=record_id,
+            ticket_id=final_ticket,
+            payload=payload,
+            created_at_iso=created_at,
+        )
         return ContactSubmissionOut(
-            id=str(row["id"]),
-            ticket_id=str(row["ticket_id"]),
+            id=record_id,
+            ticket_id=final_ticket,
             name=payload.name,
             email=payload.email,
             scope=payload.scope,
             brief_bytes=brief_bytes,
             status="new",
-            created_at=str(row["created_at"]),
+            created_at=created_at,
             storage="supabase",
+            email_sent=email_sent,
         )
 
     # On Vercel without Supabase env vars configured, fail loudly instead of writing read-only disk
@@ -450,6 +595,12 @@ async def create_submission(request: Request, payload: ContactSubmissionIn) -> C
         entries.append(record)
         _save_local_submissions(entries)
 
+    email_sent = await _try_send_email_alert(
+        record_id=record["id"],
+        ticket_id=ticket_id,
+        payload=payload,
+        created_at_iso=created_at,
+    )
     return ContactSubmissionOut(
         id=record["id"],
         ticket_id=ticket_id,
@@ -460,6 +611,7 @@ async def create_submission(request: Request, payload: ContactSubmissionIn) -> C
         status="new",
         created_at=created_at,
         storage="local",
+        email_sent=email_sent,
     )
 
 
