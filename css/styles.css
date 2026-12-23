@@ -2223,13 +2223,13 @@ html.light-mode #abdomen .term-card-footer {
 @keyframes reload-scan-sweep {
   0% {
     opacity: 0;
-    transform: translate3d(0, -14vh, 0);
+    transform: translate3d(0, -16vh, 0);
   }
-  12% {
-    opacity: 1;
+  10% {
+    opacity: 0.95;
   }
-  82% {
-    opacity: 0.85;
+  84% {
+    opacity: 0.80;
   }
   100% {
     opacity: 0;
@@ -2246,7 +2246,7 @@ html.light-mode #abdomen .term-card-footer {
     opacity: 1;
     transform: translate3d(-50%, 0, 0) scale(1);
   }
-  72% {
+  74% {
     opacity: 1;
     transform: translate3d(-50%, 0, 0) scale(1);
   }
@@ -2258,13 +2258,19 @@ html.light-mode #abdomen .term-card-footer {
 
 @keyframes reload-content-rise {
   0% {
-    opacity: 0.08;
-    transform: translate3d(0, 14px, 0);
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
   }
   100% {
     opacity: 1;
     transform: translate3d(0, 0, 0);
   }
+}
+
+/* Hold content cleanly while WebGL VBOs finish uploading so reload animation starts at locked 120Hz */
+body.is-reload-prep main#anatomy-scroll {
+  opacity: 0;
+  transform: translate3d(0, 12px, 0);
 }
 
 .reload-scan {
@@ -2287,7 +2293,7 @@ html.light-mode #abdomen .term-card-footer {
 }
 
 body.is-reloading .reload-scan {
-  animation: reload-scan-sweep 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: reload-scan-sweep 0.90s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .reload-toast {
@@ -2331,14 +2337,19 @@ html.light-mode .reload-toast {
 }
 
 body.is-reloading .reload-toast {
-  animation: reload-toast-pop 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: reload-toast-pop 1.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 body.is-reloading main#anatomy-scroll {
-  animation: reload-content-rise 0.66s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: reload-content-rise 0.74s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  body.is-reload-prep main#anatomy-scroll {
+    opacity: 1;
+    transform: none;
+  }
+
   body.is-reloading .reload-scan,
   body.is-reloading .reload-toast,
   body.is-reloading main#anatomy-scroll {

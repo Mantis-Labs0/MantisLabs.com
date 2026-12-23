@@ -17,11 +17,10 @@
     hasEnteredSession = false;
   }
 
-  // On page refresh after entering the site, immediately skip splash so only the current page refreshes
+  // On page refresh after entering the site, immediately skip splash & hold cleanly until GPU frames finish uploading
   if (hasEnteredSession && document.body) {
     document.body.classList.remove("is-intro");
-    document.body.classList.add("skip-intro-fade", "is-reloading");
-    setTimeout(() => document.body.classList.remove("is-reloading"), 1300);
+    document.body.classList.add("skip-intro-fade", "is-reload-prep");
     const earlyOverlay = document.getElementById("splash-overlay");
     const earlyBlur = document.getElementById("splash-bottom-blur");
     const earlyMatrix = document.getElementById("splash-matrix-bg");
@@ -575,9 +574,20 @@
         engine.progressVel = 0;
         const ratio = Math.min(1, Math.max(0, engine.currentProgress / Math.max(1, engine.frames.length - 1)));
         applyAccentTheme(PALETTES[paletteIdx], ratio, isLightMode, lightInk);
+
+        // Wait for a clean compositor frame AFTER all WebGL VBOs are uploaded so the scan + 3D reassembly run at locked 120Hz with zero mid-sweep stall
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            document.body.classList.remove("is-reload-prep");
+            document.body.classList.add("is-reloading");
+            engine.triggerReloadBurst();
+            setTimeout(() => document.body.classList.remove("is-reloading"), 1450);
+          });
+        });
       }
     } catch (err) {
       engineReady = true;
+      document.body.classList.remove("is-reload-prep");
       console.error(err);
     }
 

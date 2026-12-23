@@ -591,13 +591,14 @@
       this.introMorphDuration = 2.55;
       this.introRevealed = skipSplash;
 
-      // Optical reload reassembly burst (runs automatically on same-session reloads)
+      // Optical reload reassembly burst (held ready on frame 0, released once GPU buffers finish uploading)
       const reducedMotion = Boolean(
         window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
       );
-      this.reloadBurstActive = Boolean(options.skipSplash && !reducedMotion);
-      this.reloadBurstElapsed = 0;
-      this.reloadBurstDuration = 0.88;
+      this.reloadBurstPending = Boolean(options.skipSplash && !reducedMotion);
+      this.reloadBurstActive = false;
+      this.reloadBurstStartTime = 0;
+      this.reloadBurstDuration = 0.95;
 
       this.paletteMode = "MONO→GOLD→GREEN";
       this.scatterMode = "HIGH";
@@ -1319,6 +1320,14 @@
       }
     }
 
+    triggerReloadBurst() {
+      if (this.reloadBurstPending) {
+        this.reloadBurstPending = false;
+        this.reloadBurstActive = true;
+        this.reloadBurstStartTime = performance.now();
+      }
+    }
+
     rebuildAllFrames() {
       const geom = this.getGridGeometry();
       this.geom = geom;
@@ -1657,13 +1666,18 @@
       let reloadDispersal = 0;
       let reloadTiltY = 0;
       let reloadTiltX = 0;
-      if (this.reloadBurstActive) {
-        this.reloadBurstElapsed += dt;
-        const rp = clamp(this.reloadBurstElapsed / this.reloadBurstDuration, 0, 1);
-        const rem = Math.pow(1.0 - rp, 3.2);
-        reloadDispersal = rem * 0.62;
-        reloadTiltY = rem * 0.055;
-        reloadTiltX = rem * -0.025;
+      if (this.reloadBurstPending) {
+        reloadDispersal = 0.58;
+        reloadTiltY = 0.048;
+        reloadTiltX = -0.022;
+      } else if (this.reloadBurstActive) {
+        const elapsedSec = Math.max(0, (now - this.reloadBurstStartTime) * 0.001);
+        const rp = clamp(elapsedSec / this.reloadBurstDuration, 0, 1);
+        // C2-smooth quintic ease-out (1 - rp)^3.5 for silky 120Hz deceleration with zero hitch
+        const rem = Math.pow(1.0 - rp, 3.5);
+        reloadDispersal = rem * 0.58;
+        reloadTiltY = rem * 0.048;
+        reloadTiltX = rem * -0.022;
         if (rp >= 1.0) {
           this.reloadBurstActive = false;
         }
