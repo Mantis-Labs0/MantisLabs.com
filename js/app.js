@@ -7,6 +7,27 @@
 
   const PALETTES = ["MONO→GOLD→GREEN", "DUAL_TONE", "EMERALD", "MONO"];
   const SCATTERS = ["HIGH", "LOW"];
+  const SESSION_ENTERED_KEY = "mantis_entered";
+  const SESSION_SCROLL_KEY = "mantis_scroll_y";
+
+  let hasEnteredSession = false;
+  try {
+    hasEnteredSession = window.sessionStorage && window.sessionStorage.getItem(SESSION_ENTERED_KEY) === "1";
+  } catch (_) {
+    hasEnteredSession = false;
+  }
+
+  // On page refresh after entering the site, immediately skip splash so only the current page refreshes
+  if (hasEnteredSession && document.body) {
+    document.body.classList.remove("is-intro");
+    document.body.classList.add("skip-intro-fade");
+    const earlyOverlay = document.getElementById("splash-overlay");
+    const earlyBlur = document.getElementById("splash-bottom-blur");
+    const earlyMatrix = document.getElementById("splash-matrix-bg");
+    if (earlyOverlay) earlyOverlay.classList.add("hidden", "splash-skipped");
+    if (earlyBlur) earlyBlur.classList.add("hidden", "splash-skipped");
+    if (earlyMatrix) earlyMatrix.classList.add("hidden", "splash-skipped");
+  }
 
   function lerp(a, b, t) {
     return Math.round(a + (b - a) * t);
@@ -376,7 +397,7 @@
     const splashBottomBlur = document.getElementById("splash-bottom-blur");
     const splashMatrixBgCanvas = document.getElementById("splash-matrix-bg");
     const splashMatrixBg =
-      splashMatrixBgCanvas && window.MantisSplashMatrix
+      !hasEnteredSession && splashMatrixBgCanvas && window.MantisSplashMatrix
         ? new window.MantisSplashMatrix(splashMatrixBgCanvas)
         : null;
     const splashMatrix = document.getElementById("splash-matrix");
@@ -386,9 +407,20 @@
     const glider = createJumpGlider();
     initTextContrastCursor();
 
-    let enterRequested = false;
+    // Persist scroll position across reloads in the same tab session
+    function saveSessionScroll() {
+      if (!document.body.classList.contains("is-intro")) {
+        try {
+          window.sessionStorage.setItem(SESSION_SCROLL_KEY, String(Math.round(window.scrollY)));
+        } catch (_) {}
+      }
+    }
+    window.addEventListener("pagehide", saveSessionScroll, { passive: true });
+    window.addEventListener("beforeunload", saveSessionScroll, { passive: true });
+
+    let enterRequested = hasEnteredSession;
     let engineReady = false;
-    let filledLines = 0;
+    let filledLines = hasEnteredSession ? 10 : 0;
 
     function setMatrixProgress(linesCount) {
       const clamped = Math.max(0, Math.min(10, linesCount));
@@ -408,14 +440,16 @@
     }
 
     // Step through the 10 dotted matrix lines (10% each); holds at 90% until engine decode completes
-    const matrixTimer = setInterval(() => {
-      if (filledLines < 9) {
-        setMatrixProgress(filledLines + 1);
-      } else if (engineReady) {
-        setMatrixProgress(10);
-        clearInterval(matrixTimer);
-      }
-    }, 95);
+    const matrixTimer = hasEnteredSession
+      ? null
+      : setInterval(() => {
+          if (filledLines < 9) {
+            setMatrixProgress(filledLines + 1);
+          } else if (engineReady) {
+            setMatrixProgress(10);
+            clearInterval(matrixTimer);
+          }
+        }, 95);
 
     function revealMainPage() {
       document.body.classList.remove("is-intro");
@@ -427,6 +461,9 @@
     function enterMainSite() {
       if (enterRequested || filledLines < 10) return;
       enterRequested = true;
+      try {
+        window.sessionStorage.setItem(SESSION_ENTERED_KEY, "1");
+      } catch (_) {}
       if (splashOverlay) splashOverlay.classList.add("hidden");
       if (splashBottomBlur) splashBottomBlur.classList.add("hidden");
       if (splashMatrixBg) splashMatrixBg.dismiss();
@@ -435,6 +472,17 @@
       } else if (!engine.useWebGL || engine.frames.length > 0) {
         revealMainPage();
       }
+    }
+
+    if (hasEnteredSession) {
+      // Restore exact scroll offset on reload if browser hasn't already restored it
+      try {
+        const savedY = parseInt(window.sessionStorage.getItem(SESSION_SCROLL_KEY) || "", 10);
+        if (!Number.isNaN(savedY) && savedY > 0 && window.scrollY < 4) {
+          window.scrollTo(0, savedY);
+        }
+      } catch (_) {}
+      requestAnimationFrame(() => document.body.classList.remove("skip-intro-fade"));
     }
 
     if (enterSiteBtn) {
@@ -475,11 +523,12 @@
       imagesData: window.MANTIS_IMAGES || [],
       mobileImagesData: window.MANTIS_MOBILE_IMAGES || null,
       splashImageData: window.MANTIS_SPLASH_IMAGE || null,
+      skipSplash: hasEnteredSession,
       onReady: () => {
         engineReady = true;
-        if (filledLines >= 9) {
+        if (!hasEnteredSession && filledLines >= 9) {
           setMatrixProgress(10);
-          clearInterval(matrixTimer);
+          if (matrixTimer) clearInterval(matrixTimer);
         }
       },
       onSplashLayout: (layout) => {
@@ -518,10 +567,27 @@
 
     try {
       await engine.init();
+      if (hasEnteredSession) {
+        engine.cacheLayoutMetrics();
+        engine.updateScrollTarget();
+        engine.currentProgress = engine.targetProgress;
+        engine.progressVel = 0;
+        const ratio = Math.min(1, Math.max(0, engine.currentProgress / Math.max(1, engine.frames.length - 1)));
+        applyAccentTheme(PALETTES[paletteIdx], ratio, isLightMode, lightInk);
+      }
     } catch (err) {
       engineReady = true;
       console.error(err);
     }
+
+    window.addEventListener("load", () => {
+      if (hasEnteredSession) {
+        engine.cacheLayoutMetrics();
+        engine.updateScrollTarget();
+        engine.currentProgress = engine.targetProgress;
+        engine.progressVel = 0;
+      }
+    }, { once: true });
 
     const snapLock = initSectionSnapLock(engine, sections, glider);
 

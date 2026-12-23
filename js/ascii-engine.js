@@ -581,13 +581,15 @@
       this.pairBuffers = []; // 4 VAOs+VBOs for adjacent pairs (0-1, 1-2, 2-3, 3-4)
       this.splashPairBuffer = null;
       this.decodedSplash = null;
+      this.splashTargetIndex = 0;
 
       // Splash-to-main-page intro scatter state ("hold" -> "morph" -> "done")
-      this.introPhase = this.splashImageData ? "hold" : "done";
+      const skipSplash = Boolean(opts.skipSplash || !this.splashImageData);
+      this.introPhase = skipSplash ? "done" : "hold";
       this.introElapsed = 0;
       this.introHoldDuration = 1.15;
       this.introMorphDuration = 2.55;
-      this.introRevealed = !this.splashImageData;
+      this.introRevealed = skipSplash;
 
       this.paletteMode = "MONO→GOLD→GREEN";
       this.scatterMode = "HIGH";
@@ -668,11 +670,11 @@
 
       await this.loadAllImages();
       this.cacheLayoutMetrics();
-      this.rebuildAllFrames();
-      this.bindEvents();
       this.updateScrollTarget();
       this.currentProgress = this.targetProgress;
       this.progressVel = 0;
+      this.rebuildAllFrames();
+      this.bindEvents();
       this.onReady(this.frames.length);
       this.start();
     }
@@ -733,7 +735,7 @@
       });
       this.decodedImages = await Promise.all(promises);
 
-      if (this.splashImageData && !this.decodedSplash) {
+      if (this.introPhase !== "done" && this.splashImageData && !this.decodedSplash) {
         this.decodedSplash = await new Promise((resolve) => {
           const img = new Image();
           img.onload = () => resolve({ meta: this.splashImageData, img });
@@ -1219,7 +1221,7 @@
       return particles;
     }
 
-    buildWebGLSplashBuffer(geom) {
+    buildWebGLSplashBuffer(geom, explicitTargetIdx) {
       const gl = this.gl;
       if (this.splashPairBuffer) {
         if (this.splashPairBuffer.vao) gl.deleteVertexArray(this.splashPairBuffer.vao);
@@ -1231,7 +1233,14 @@
       const listA = this.sampleSplashFrame(geom);
       if (!listA || listA.length === 0) return;
       this.splashFgMask = this.buildFgHitMask(listA);
-      const listB = this.frames[0].particles;
+
+      const rawIdx = typeof explicitTargetIdx === "number"
+        ? explicitTargetIdx
+        : Math.round(this.targetProgress);
+      const targetIdx = clamp(rawIdx, 0, this.frames.length - 1);
+      this.splashTargetIndex = targetIdx;
+
+      const listB = this.frames[targetIdx].particles;
       const lenA = listA.length;
       const lenB = listB.length;
       const count = Math.max(lenA, lenB);
@@ -1289,6 +1298,14 @@
 
     skipIntro() {
       if (this.introPhase === "hold") {
+        this.cacheLayoutMetrics();
+        this.updateScrollTarget();
+        this.currentProgress = this.targetProgress;
+        this.progressVel = 0;
+        const targetIdx = clamp(Math.round(this.targetProgress), 0, Math.max(0, this.frames.length - 1));
+        if (this.useWebGL && this.geom && targetIdx !== this.splashTargetIndex) {
+          this.buildWebGLSplashBuffer(this.geom, targetIdx);
+        }
         this.introPhase = "morph";
         this.introElapsed = 0;
       }
@@ -1588,7 +1605,10 @@
           gl.uniform1f(u.uT, introT);
           gl.uniform1f(u.uDispersal, introDispersal);
           gl.uniform1f(u.uScatterScale, 1.08);
-          gl.uniform1f(u.uColorProgress, 0.0);
+          const introColorProg = this.frames.length > 1
+            ? clamp(this.splashTargetIndex / (this.frames.length - 1), 0, 1)
+            : 0.0;
+          gl.uniform1f(u.uColorProgress, introColorProg);
           gl.uniform1i(u.uPaletteMode, PALETTE_ID[this.paletteMode] ?? 0);
           gl.uniform1i(u.uLightMode, this.lightMode ? 1 : 0);
           gl.uniform1f(u.uIntroMix, 1.0);

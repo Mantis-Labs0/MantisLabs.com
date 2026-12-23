@@ -213,6 +213,16 @@ body {
   transform: translate(-50%, 14px);
 }
 
+.splash-skipped {
+  display: none !important;
+}
+
+body.skip-intro-fade .chrome-top,
+body.skip-intro-fade .jump-rail,
+body.skip-intro-fade main#anatomy-scroll {
+  transition: none;
+}
+
 .splash-label {
   font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   font-size: 12px;
