@@ -1713,3 +1713,491 @@ html.light-mode .terminal-output {
   opacity: 0;
   pointer-events: none;
 }
+
+/* ==========================================================================
+   04: ABDOMEN — Dedicated Terminal Console Aesthetic (Last Page Only)
+   ========================================================================== */
+
+@keyframes term-blink-step {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0.08; }
+}
+
+@keyframes term-led-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.28; transform: scale(0.84); }
+}
+
+#abdomen .abdomen-terminal {
+  position: relative;
+  padding: 0;
+  border-radius: 10px;
+  border: 1px solid rgba(57, 255, 20, 0.30);
+  background: linear-gradient(
+    180deg,
+    rgba(8, 13, 9, 0.88) 0%,
+    rgba(6, 10, 7, 0.84) 100%
+  );
+  backdrop-filter: blur(16px) saturate(130%);
+  -webkit-backdrop-filter: blur(16px) saturate(130%);
+  box-shadow:
+    0 24px 56px rgba(0, 0, 0, 0.62),
+    0 0 0 1px rgba(181, 255, 128, 0.06) inset,
+    0 0 34px rgba(34, 197, 94, 0.09);
+  overflow: hidden;
+  transform: translateZ(0);
+}
+
+/* Subtle CRT scanline sheen inside the terminal cards only */
+#abdomen .abdomen-terminal::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(255, 255, 255, 0) 0px,
+    rgba(255, 255, 255, 0) 2px,
+    rgba(0, 0, 0, 0.14) 3px,
+    rgba(0, 0, 0, 0.14) 4px
+  );
+  opacity: 0.45;
+}
+
+/* Terminal Window Titlebar */
+#abdomen .abdomen-terminal .term-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 18px;
+  margin-bottom: 0;
+  background: rgba(16, 26, 18, 0.84);
+  border-bottom: 1px solid rgba(57, 255, 20, 0.22);
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--green-peak);
+  text-shadow: none;
+}
+
+#abdomen .term-win-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+#abdomen .term-win-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+#abdomen .term-win-dots i {
+  display: block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+#abdomen .term-win-dots .dot-r {
+  background: rgba(255, 95, 86, 0.82);
+  box-shadow: 0 0 6px rgba(255, 95, 86, 0.45);
+}
+
+#abdomen .term-win-dots .dot-y {
+  background: rgba(255, 189, 46, 0.82);
+  box-shadow: 0 0 6px rgba(255, 189, 46, 0.45);
+}
+
+#abdomen .term-win-dots .dot-g {
+  background: rgba(39, 201, 63, 0.90);
+  box-shadow: 0 0 7px rgba(57, 255, 20, 0.55);
+}
+
+#abdomen .term-win-title {
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#abdomen .term-win-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: var(--green-neon);
+  flex-shrink: 0;
+}
+
+#abdomen .term-blink-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green-neon);
+  box-shadow: 0 0 9px var(--green-neon);
+  animation: term-led-pulse 1.35s ease-in-out infinite;
+}
+
+#abdomen .term-card-body {
+  position: relative;
+  z-index: 1;
+  padding: clamp(20px, 2.4vw, 28px);
+}
+
+#abdomen .abdomen-terminal .section-heading {
+  font-size: clamp(1.75rem, 2.65vw, 2.45rem);
+  line-height: 1.12;
+  margin-bottom: 12px;
+  text-shadow: 0 0 22px rgba(57, 255, 20, 0.14);
+}
+
+#abdomen .abdomen-terminal .section-copy {
+  font-size: clamp(0.94rem, 1.1vw, 1.04rem);
+  margin-bottom: 20px;
+  text-shadow: none;
+  color: #cbd5cb;
+}
+
+/* Crisp blinking block cursor */
+#abdomen .term-cursor {
+  display: inline-block;
+  width: 0.56em;
+  height: 0.96em;
+  margin-left: 7px;
+  vertical-align: -0.1em;
+  background: var(--green-neon);
+  box-shadow: 0 0 12px var(--green-neon);
+  animation: term-blink-step 1.05s steps(2, start) infinite;
+}
+
+#abdomen .term-cursor-sm {
+  width: 7px;
+  height: 12px;
+  margin-left: 5px;
+  vertical-align: -2px;
+  box-shadow: 0 0 8px var(--green-neon);
+}
+
+#abdomen .term-cursor-btn {
+  width: 8px;
+  height: 14px;
+  margin-left: 8px;
+  vertical-align: -2px;
+}
+
+/* Operator Nodes inside Core Team Terminal */
+#abdomen .team-node {
+  position: relative;
+  background: rgba(5, 9, 6, 0.72);
+  border: 1px solid rgba(57, 255, 20, 0.16);
+  border-left: 2px solid var(--green-mid);
+  border-radius: 6px;
+  padding: 13px 14px;
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+}
+
+#abdomen .team-node:hover {
+  background: rgba(10, 18, 12, 0.84);
+  border-color: rgba(57, 255, 20, 0.42);
+  box-shadow: 0 0 18px rgba(34, 197, 94, 0.12);
+}
+
+#abdomen .team-node.open-slot {
+  background: rgba(5, 9, 6, 0.46);
+  border-style: dashed;
+  border-color: rgba(141, 148, 141, 0.30);
+  border-left: 2px dashed rgba(245, 178, 24, 0.55);
+}
+
+#abdomen .team-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1.02rem;
+  font-weight: 700;
+  text-shadow: none;
+}
+
+#abdomen .node-marker {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: var(--green-neon);
+  box-shadow: 0 0 8px var(--green-neon);
+  animation: term-led-pulse 1.8s ease-in-out infinite;
+}
+
+#abdomen .team-node:nth-child(2) .node-marker { animation-delay: 0.3s; }
+#abdomen .team-node:nth-child(3) .node-marker { animation-delay: 0.6s; }
+#abdomen .team-node:nth-child(4) .node-marker { animation-delay: 0.9s; }
+#abdomen .team-node:nth-child(5) .node-marker { animation-delay: 1.2s; }
+
+#abdomen .node-marker-open {
+  background: #f5b218;
+  box-shadow: 0 0 8px rgba(245, 178, 24, 0.65);
+  animation: term-blink-step 1.4s steps(2, start) infinite;
+}
+
+#abdomen .team-badge {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  background: rgba(20, 83, 45, 0.28);
+  border: 1px solid rgba(57, 255, 20, 0.34);
+  text-shadow: none;
+}
+
+#abdomen .open-slot .team-badge {
+  background: rgba(245, 178, 24, 0.12);
+  border-color: rgba(245, 178, 24, 0.38);
+  color: #fde68a;
+}
+
+#abdomen .team-role {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  text-shadow: none;
+}
+
+#abdomen .team-bio {
+  font-size: 0.87rem;
+  font-weight: 500;
+  text-shadow: none;
+  color: #c5d0c5;
+}
+
+/* Terminal Contact Form Inputs & Blinking Field Markers */
+#abdomen .field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  text-shadow: none;
+}
+
+#abdomen .prompt-chevron {
+  color: var(--green-neon);
+  font-weight: 800;
+}
+
+#abdomen .field-blink {
+  color: var(--green-neon);
+  font-weight: 800;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+#abdomen .field-group:focus-within .field-blink {
+  opacity: 1;
+  animation: term-blink-step 0.9s steps(2, start) infinite;
+}
+
+#abdomen .field-input,
+#abdomen .field-textarea,
+#abdomen .field-select {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: rgba(3, 6, 4, 0.80);
+  border: 1px solid rgba(57, 255, 20, 0.22);
+  border-left: 2px solid rgba(57, 255, 20, 0.42);
+  border-radius: 5px;
+  caret-color: var(--green-neon);
+  text-shadow: none;
+}
+
+#abdomen .field-input:focus,
+#abdomen .field-textarea:focus,
+#abdomen .field-select:focus {
+  background: rgba(5, 12, 7, 0.94);
+  border-color: var(--green-neon);
+  box-shadow: 0 0 0 2px rgba(57, 255, 20, 0.14), 0 0 16px rgba(34, 197, 94, 0.14);
+}
+
+#abdomen .submit-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: rgba(20, 83, 45, 0.34);
+  border: 1.5px solid var(--green-neon);
+  box-shadow: 0 0 18px rgba(34, 197, 94, 0.16);
+  text-shadow: none;
+}
+
+#abdomen .submit-btn:hover {
+  background: rgba(34, 197, 94, 0.28);
+  box-shadow: 0 0 24px rgba(57, 255, 20, 0.28);
+  color: #ffffff;
+}
+
+#abdomen .terminal-output {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: rgba(3, 8, 4, 0.88);
+  border: 1px solid rgba(57, 255, 20, 0.30);
+  border-left: 3px solid var(--green-neon);
+  text-shadow: none;
+}
+
+/* Bottom Terminal Status Footer inside each Abdomen Card */
+#abdomen .term-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 11px;
+  border-top: 1px dashed rgba(57, 255, 20, 0.22);
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+}
+
+#abdomen .term-footer-ping {
+  display: inline-flex;
+  align-items: center;
+  color: var(--green-neon);
+}
+
+/* Light Mode Terminal Styling for Abdomen Cards */
+html.light-mode #abdomen .abdomen-terminal {
+  border-color: rgba(6, 95, 70, 0.26);
+  background: linear-gradient(
+    180deg,
+    rgba(249, 247, 242, 0.92) 0%,
+    rgba(242, 240, 234, 0.90) 100%
+  );
+  box-shadow:
+    0 20px 48px rgba(20, 24, 20, 0.12),
+    0 0 0 1px rgba(255, 255, 255, 0.72) inset;
+}
+
+html.light-mode #abdomen .abdomen-terminal::after {
+  opacity: 0.10;
+}
+
+html.light-mode #abdomen .abdomen-terminal .term-card-header {
+  background: rgba(232, 230, 222, 0.88);
+  border-bottom-color: rgba(6, 95, 70, 0.20);
+  color: var(--text-primary);
+}
+
+html.light-mode #abdomen .term-win-title {
+  color: var(--text-secondary);
+}
+
+html.light-mode #abdomen .abdomen-terminal .section-heading {
+  text-shadow: none;
+}
+
+html.light-mode #abdomen .abdomen-terminal .section-copy,
+html.light-mode #abdomen .team-bio {
+  color: var(--text-secondary);
+}
+
+html.light-mode #abdomen .team-node {
+  background: rgba(255, 255, 255, 0.66);
+  border-color: rgba(6, 95, 70, 0.16);
+  border-left-color: var(--green-mid);
+}
+
+html.light-mode #abdomen .team-node:hover {
+  background: rgba(255, 255, 255, 0.90);
+  border-color: rgba(6, 95, 70, 0.36);
+}
+
+html.light-mode #abdomen .team-node.open-slot {
+  background: rgba(255, 255, 255, 0.44);
+  border-color: rgba(20, 24, 20, 0.22);
+  border-left-color: #b45309;
+}
+
+html.light-mode #abdomen .team-badge {
+  background: rgba(6, 95, 70, 0.10);
+  border-color: rgba(6, 95, 70, 0.28);
+  color: var(--green-peak);
+}
+
+html.light-mode #abdomen .open-slot .team-badge {
+  background: rgba(180, 83, 9, 0.10);
+  border-color: rgba(180, 83, 9, 0.34);
+  color: #92400e;
+}
+
+html.light-mode #abdomen .field-input,
+html.light-mode #abdomen .field-textarea,
+html.light-mode #abdomen .field-select {
+  background: rgba(255, 255, 255, 0.78);
+  border-color: rgba(6, 95, 70, 0.22);
+  border-left-color: var(--green-mid);
+  color: var(--text-primary);
+}
+
+html.light-mode #abdomen .field-input:focus,
+html.light-mode #abdomen .field-textarea:focus,
+html.light-mode #abdomen .field-select:focus {
+  background: #ffffff;
+  border-color: var(--green-neon);
+  box-shadow: 0 0 0 2px rgba(6, 95, 70, 0.14);
+}
+
+html.light-mode #abdomen .submit-btn {
+  background: rgba(6, 95, 70, 0.12);
+  border-color: var(--green-neon);
+  color: var(--green-peak);
+}
+
+html.light-mode #abdomen .submit-btn:hover {
+  background: rgba(6, 95, 70, 0.22);
+  color: var(--text-primary);
+}
+
+html.light-mode #abdomen .terminal-output {
+  background: rgba(255, 255, 255, 0.85);
+  border-color: rgba(6, 95, 70, 0.28);
+  color: var(--text-primary);
+}
+
+html.light-mode #abdomen .term-card-footer {
+  border-top-color: rgba(6, 95, 70, 0.20);
+}
+
+@media (max-width: 768px) {
+  #abdomen .abdomen-terminal .term-card-header {
+    padding: 10px 14px;
+    font-size: 10.5px;
+  }
+
+  #abdomen .term-card-body {
+    padding: 18px 15px;
+  }
+
+  #abdomen .abdomen-terminal .section-heading {
+    font-size: clamp(1.38rem, 5.8vw, 1.85rem);
+  }
+
+  #abdomen .term-card-footer {
+    font-size: 9.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #abdomen .term-cursor,
+  #abdomen .term-blink-dot,
+  #abdomen .node-marker,
+  #abdomen .field-blink {
+    animation: none;
+  }
+}
