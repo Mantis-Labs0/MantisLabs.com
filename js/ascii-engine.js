@@ -591,6 +591,14 @@
       this.introMorphDuration = 2.55;
       this.introRevealed = skipSplash;
 
+      // Optical reload reassembly burst (runs automatically on same-session reloads)
+      const reducedMotion = Boolean(
+        window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      );
+      this.reloadBurstActive = Boolean(options.skipSplash && !reducedMotion);
+      this.reloadBurstElapsed = 0;
+      this.reloadBurstDuration = 0.88;
+
       this.paletteMode = "MONO→GOLD→GREEN";
       this.scatterMode = "HIGH";
       this.lightMode = false;
@@ -1646,7 +1654,23 @@
       else if (rawFrac >= 0.85) t = 1;
       else t = (rawFrac - 0.15) / 0.70;
 
-      const dispersal = t > 0 && t < 1 ? Math.pow(Math.sin(Math.PI * t), 1.12) : 0;
+      let reloadDispersal = 0;
+      let reloadTiltY = 0;
+      let reloadTiltX = 0;
+      if (this.reloadBurstActive) {
+        this.reloadBurstElapsed += dt;
+        const rp = clamp(this.reloadBurstElapsed / this.reloadBurstDuration, 0, 1);
+        const rem = Math.pow(1.0 - rp, 3.2);
+        reloadDispersal = rem * 0.62;
+        reloadTiltY = rem * 0.055;
+        reloadTiltX = rem * -0.025;
+        if (rp >= 1.0) {
+          this.reloadBurstActive = false;
+        }
+      }
+
+      const baseDispersal = t > 0 && t < 1 ? Math.pow(Math.sin(Math.PI * t), 1.12) : 0;
+      const dispersal = Math.max(baseDispersal, reloadDispersal);
       const colorProgress = clamp(clamped / maxIdx, 0, 1);
       const scatterScale = this.scatterMode === "HIGH" ? 1.0 : 0.42;
 
@@ -1672,7 +1696,7 @@
         gl.uniform1i(u.uPaletteMode, PALETTE_ID[this.paletteMode] ?? 0);
         gl.uniform1i(u.uLightMode, this.lightMode ? 1 : 0);
         gl.uniform1f(u.uIntroMix, 0.0);
-        gl.uniform2f(u.uTilt, 0.0, 0.0);
+        gl.uniform2f(u.uTilt, reloadTiltX, reloadTiltY);
         gl.vertexAttrib4f(6, 0.0, 0.0, 0.0, 0.0);
         gl.uniform2f(u.uCursorPx, this.cursorX, this.cursorY);
         gl.uniform2f(u.uCursorVel, this.cursorVelX, this.cursorVelY);

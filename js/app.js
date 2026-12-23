@@ -20,7 +20,8 @@
   // On page refresh after entering the site, immediately skip splash so only the current page refreshes
   if (hasEnteredSession && document.body) {
     document.body.classList.remove("is-intro");
-    document.body.classList.add("skip-intro-fade");
+    document.body.classList.add("skip-intro-fade", "is-reloading");
+    setTimeout(() => document.body.classList.remove("is-reloading"), 1300);
     const earlyOverlay = document.getElementById("splash-overlay");
     const earlyBlur = document.getElementById("splash-bottom-blur");
     const earlyMatrix = document.getElementById("splash-matrix-bg");

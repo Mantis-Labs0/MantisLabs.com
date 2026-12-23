@@ -2215,3 +2215,133 @@ html.light-mode #abdomen .term-card-footer {
     animation: none;
   }
 }
+
+/* ==========================================================================
+   Reload Optical Scan-Sweep & Resync Animation (same-session refreshes)
+   ========================================================================== */
+
+@keyframes reload-scan-sweep {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14vh, 0);
+  }
+  12% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 108vh, 0);
+  }
+}
+
+@keyframes reload-toast-pop {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, -8px, 0) scale(0.96);
+  }
+  14% {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+  72% {
+    opacity: 1;
+    transform: translate3d(-50%, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-50%, -6px, 0) scale(0.98);
+  }
+}
+
+@keyframes reload-content-rise {
+  0% {
+    opacity: 0.08;
+    transform: translate3d(0, 14px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.reload-scan {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 110px;
+  z-index: 45;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(57, 255, 20, 0) 0%,
+    var(--accent-glow) 82%,
+    var(--green-peak) 96%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  will-change: transform, opacity;
+}
+
+body.is-reloading .reload-scan {
+  animation: reload-scan-sweep 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.reload-toast {
+  position: fixed;
+  top: calc(var(--chrome-top-h) + 12px);
+  left: 50%;
+  transform: translate3d(-50%, -8px, 0);
+  z-index: 46;
+  pointer-events: none;
+  opacity: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border-green-bright);
+  background: rgba(8, 12, 9, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--green-peak);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 18px var(--accent-glow);
+}
+
+html.light-mode .reload-toast {
+  background: rgba(244, 242, 236, 0.90);
+  border-color: var(--green-mid);
+  box-shadow: 0 8px 20px rgba(20, 24, 20, 0.14);
+}
+
+.reload-toast-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green-neon);
+  box-shadow: 0 0 8px var(--green-neon);
+}
+
+body.is-reloading .reload-toast {
+  animation: reload-toast-pop 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+body.is-reloading main#anatomy-scroll {
+  animation: reload-content-rise 0.66s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.is-reloading .reload-scan,
+  body.is-reloading .reload-toast,
+  body.is-reloading main#anatomy-scroll {
+    animation: none;
+  }
+}
