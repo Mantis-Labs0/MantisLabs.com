@@ -668,7 +668,7 @@
       "3D / Spatial Web",
       "High-Frequency Infra",
       "Embedded / Edge Firmware",
-      "PulseDesk Demo"
+      "FatigueX Demo"
     ]);
     const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     let lastSubmitTime = 0;
