@@ -1,0 +1,115 @@
+{
+  "company": {
+    "name": "Mantis Labs Corp",
+    "location": "Pune, India",
+    "tagline": "Precision software, real-time signal intelligence, and spatial systems engineered with the optical clarity and strike-speed discipline of an apex predator."
+  },
+  "capabilities": [
+    {
+      "index": "CAP // 01",
+      "title": "AI & Autonomous Systems",
+      "summary": "Real-time computer vision, voice diagnostics, and deterministic agentic pipelines tuned for production reliability.",
+      "items": ["Computer Vision", "Voice Diagnostics", "Agentic Pipelines"]
+    },
+    {
+      "index": "CAP // 02",
+      "title": "3D & Spatial Web",
+      "summary": "High-DPI canvas engines, interactive shaders, and GPU-accelerated UI choreography with zero layout compromise.",
+      "items": ["WebGL2 Shaders", "120Hz Spatial UI", "High-DPI Canvas"]
+    },
+    {
+      "index": "CAP // 03",
+      "title": "High-Frequency Infra",
+      "summary": "Low-latency APIs, streaming telemetry backbones, and resilient multi-node storage architected for scale.",
+      "items": ["Low-Latency APIs", "Streaming Telemetry", "Resilient Storage"]
+    },
+    {
+      "index": "CAP // 04",
+      "title": "Embedded & Edge Firmware",
+      "summary": "DSP audio processing, board-level ENTC logic, and tight hardware-to-cloud sensor bridging.",
+      "items": ["DSP Audio", "Board-Level ENTC", "Hardware-to-Cloud"]
+    }
+  ],
+  "projects": [
+    {
+      "id": "fatiguex",
+      "name": "FatigueX",
+      "tag": "FLAGSHIP",
+      "summary": "AI-assisted workforce shift planning and fatigue risk system combining rule-based rest checks with Claude AI recommendations and automatic fallback logic. Best Capstone Project winner at IIT Mandi.",
+      "meta": ["PYTHON", "FLASK", "SQLITE", "CLAUDE AI"]
+    },
+    {
+      "id": "vehicle-daq",
+      "name": "Vehicle DAQ",
+      "tag": "EMBEDDED",
+      "summary": "Wireless ESP32 and MPU6050 data acquisition system built for Formula Student camber and center-of-gravity validation, backed by sensor logging and HIL testing.",
+      "meta": ["ESP32", "MPU6050", "MATLAB", "TELEMETRY"]
+    },
+    {
+      "id": "ml-karaoke",
+      "name": "ML Karaoke",
+      "tag": "AI / AUDIO",
+      "summary": "Automated audio-to-karaoke video pipeline combining speech alignment and subtitle sync behind a simple FastAPI interface, achieving a consistent 80%+ success rate.",
+      "meta": ["WAV2VEC", "WHISPERX", "FFMPEG", "FASTAPI"]
+    },
+    {
+      "id": "vanguard-games",
+      "name": "Vanguard Games",
+      "tag": "BRAND",
+      "summary": "Original gaming brand identity built end-to-end—covering logo architecture, typography, color direction, product designs, and promotional launch creatives.",
+      "meta": ["BRAND IDENTITY", "ILLUSTRATOR", "PHOTOSHOP"]
+    }
+  ],
+  "team": [
+    {
+      "id": "raam",
+      "name": "Raam",
+      "badge": "FOUNDER",
+      "discipline": "fullstack",
+      "disciplineLabel": "Full-Stack",
+      "role": "Full-Stack & Product Engineering",
+      "summary": "Cross-platform architecture, AI/CV pipelines, and end-to-end systems shipping.",
+      "stack": ["Full-Stack", "Mobile / Cross-Platform", "AI / CV", "System Design"]
+    },
+    {
+      "id": "tanmay",
+      "name": "Tanmay",
+      "badge": "CO-FOUNDER",
+      "discipline": "fullstack",
+      "disciplineLabel": "Full-Stack",
+      "role": "Full-Stack & Backend Infra",
+      "summary": "Scalable web platforms, high-throughput APIs, and production deployment pipelines.",
+      "stack": ["Frontend", "APIs & Backend", "Databases", "Deployment"]
+    },
+    {
+      "id": "neil",
+      "name": "Neil",
+      "badge": "CO-FOUNDER",
+      "discipline": "entc",
+      "disciplineLabel": "ENTC & Hardware",
+      "role": "ENTC · Digital Audio & Signals",
+      "summary": "Real-time DSP, audio diagnostics, and embedded hardware-software integration.",
+      "stack": ["DSP / Audio", "Signal Integration", "ENTC", "Embedded"]
+    },
+    {
+      "id": "parshwa",
+      "name": "Parshwa",
+      "badge": "CO-FOUNDER",
+      "discipline": "design",
+      "disciplineLabel": "Design & UI/UX",
+      "role": "Graphic Design & UI/UX Systems",
+      "summary": "Brand architecture, typography precision, and high-clarity interactive flows.",
+      "stack": ["Brand Identity", "UI/UX", "Design Systems", "Prototyping"]
+    },
+    {
+      "id": "atharva",
+      "name": "Atharva",
+      "badge": "QA LEAD",
+      "discipline": "entc",
+      "disciplineLabel": "ENTC & QA",
+      "role": "Calibration & QA Lead · ENTC",
+      "summary": "Board-level calibration, signal tolerance testing, and automated QA harnesses.",
+      "stack": ["Board Calibration", "Signal Testing", "ENTC", "QA Automation"]
+    }
+  ]
+}

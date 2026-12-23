@@ -663,6 +663,7 @@
 
     const form = document.getElementById("terminal-contact-form");
     const output = document.getElementById("terminal-output");
+    const submitBtn = form ? form.querySelector('button[type="submit"]') : null;
     const ALLOWED_SCOPES = new Set([
       "AI & Autonomous Systems",
       "3D / Spatial Web",
@@ -672,6 +673,7 @@
     ]);
     const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     let lastSubmitTime = 0;
+    let isSubmitting = false;
 
     function sanitizeInline(val, maxLen) {
       return String(val || "")
@@ -680,23 +682,13 @@
         .slice(0, maxLen);
     }
 
-    function generateTicketId() {
-      const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-      const bytes = new Uint8Array(6);
-      if (window.crypto && typeof window.crypto.getRandomValues === "function") {
-        window.crypto.getRandomValues(bytes);
-      } else {
-        for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
-      }
-      let code = "ML-";
-      for (let i = 0; i < bytes.length; i++) code += alphabet[bytes[i] % alphabet.length];
-      return code;
-    }
-
     if (form && output) {
-      form.addEventListener("submit", (e) => {
+      form.addEventListener("submit", async (e) => {
         e.preventDefault();
-        if (form.elements.website && form.elements.website.value) {
+        if (isSubmitting) return;
+
+        const website = form.elements.website ? String(form.elements.website.value || "") : "";
+        if (website) {
           form.reset();
           return;
         }
@@ -712,25 +704,68 @@
         const email = sanitizeInline(form.elements.email.value, 160);
         const rawScope = String(form.elements.scope.value || "");
         const scope = ALLOWED_SCOPES.has(rawScope) ? rawScope : "AI & Autonomous Systems";
-        const brief = String(form.elements.brief.value || "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "").trim().slice(0, 2000);
+        const brief = String(form.elements.brief.value || "")
+          .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+          .trim()
+          .slice(0, 2000);
 
-        if (!name || !EMAIL_PATTERN.test(email) || !brief) {
-          output.textContent = "[REJECTED] Provide a valid operator name, return email address, and payload brief.";
+        if (name.length < 2 || !EMAIL_PATTERN.test(email) || brief.length < 5) {
+          output.textContent = "[REJECTED] Provide a valid operator name (2+ chars), return email, and payload brief (5+ chars).";
           output.classList.add("visible");
           return;
         }
 
-        lastSubmitTime = nowMs;
-        const ticketId = generateTicketId();
-        const timestamp = new Date().toISOString();
-
-        output.textContent =
-          `[QUEUED] Ticket ${ticketId}\n` +
-          `[OK] sender="${name}" <${email}>\n` +
-          `[OK] scope="${scope}" · payload=${brief.length}B\n` +
-          `Transmission logged at ${timestamp}. Mantis Labs engineering will respond on your channel.`;
+        isSubmitting = true;
+        if (submitBtn) submitBtn.disabled = true;
+        output.textContent = "[TRANSMITTING] Routing encrypted payload to Mantis Labs API...";
         output.classList.add("visible");
-        form.reset();
+
+        try {
+          const resp = await fetch("/api/contact", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Accept: "application/json"
+            },
+            body: JSON.stringify({ name, email, scope, brief, website })
+          });
+
+          let data = null;
+          try {
+            data = await resp.json();
+          } catch (_) {
+            data = null;
+          }
+
+          if (!resp.ok) {
+            const detail =
+              data && typeof data.detail === "string"
+                ? data.detail
+                : data && Array.isArray(data.detail) && data.detail[0] && data.detail[0].msg
+                  ? data.detail[0].msg
+                  : `HTTP ${resp.status}`;
+            const tag = resp.status === 429 ? "RATE_LIMIT" : resp.status === 422 ? "REJECTED" : "UPLINK_ERR";
+            output.textContent = `[${tag}] ${detail}`;
+            return;
+          }
+
+          lastSubmitTime = Date.now();
+          const ticketId = (data && data.ticket_id) || "ML-QUEUED";
+          const timestamp = (data && data.created_at) || new Date().toISOString();
+          const bytes = (data && typeof data.brief_bytes === "number") ? data.brief_bytes : brief.length;
+
+          output.textContent =
+            `[STORED] Ticket ${ticketId}\n` +
+            `[OK] sender="${name}" <${email}>\n` +
+            `[OK] scope="${scope}" · payload=${bytes}B\n` +
+            `Persisted at ${timestamp}. Mantis Labs engineering will respond on your channel.`;
+          form.reset();
+        } catch (_) {
+          output.textContent = "[UPLINK_ERR] Could not reach Mantis Labs API. Check your connection and retry.";
+        } finally {
+          isSubmitting = false;
+          if (submitBtn) submitBtn.disabled = false;
+        }
       });
     }
   });
