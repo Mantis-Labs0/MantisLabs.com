@@ -382,9 +382,33 @@ def _send_gmail_notification_sync(
     msg.add_alternative(html_body, subtype="html")
 
     ssl_ctx = ssl.create_default_context()
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=8, context=ssl_ctx) as smtp:
-        smtp.login(gmail_user, app_password)
-        smtp.send_message(msg)
+    last_exc: Optional[Exception] = None
+
+    # Try STARTTLS on port 587 first (best compatibility on cloud/serverless egress), then SSL 465
+    try:
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=8) as smtp:
+            smtp.ehlo()
+            smtp.starttls(context=ssl_ctx)
+            smtp.ehlo()
+            smtp.login(gmail_user, app_password)
+            smtp.send_message(msg)
+        return
+    except smtplib.SMTPAuthenticationError:
+        raise
+    except Exception as exc587:
+        last_exc = exc587
+        logger.warning("Gmail STARTTLS:587 failed (%s: %s); trying SSL:465", type(exc587).__name__, exc587)
+
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=8, context=ssl_ctx) as smtp:
+            smtp.ehlo()
+            smtp.login(gmail_user, app_password)
+            smtp.send_message(msg)
+        return
+    except Exception as exc465:
+        raise RuntimeError(
+            f"587={type(last_exc).__name__}({last_exc}); 465={type(exc465).__name__}({exc465})"
+        ) from exc465
 
 
 async def _try_send_email_alert(
