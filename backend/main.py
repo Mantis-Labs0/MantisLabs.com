@@ -76,6 +76,15 @@ def _supabase_config() -> Optional[tuple[str, str, str]]:
     return None
 
 
+def _resend_config() -> Optional[tuple[str, str, str]]:
+    api_key = os.getenv("RESEND_API_KEY", "").strip()
+    from_addr = os.getenv("RESEND_FROM_EMAIL", "Mantis Labs Uplink <onboarding@resend.dev>").strip()
+    notify_to = os.getenv("CONTACT_NOTIFY_EMAIL", "mantislabs01@gmail.com").strip()
+    if api_key and notify_to:
+        return (api_key, from_addr, notify_to)
+    return None
+
+
 def _gmail_config() -> Optional[tuple[str, str, str]]:
     gmail_user = os.getenv("GMAIL_USER", "").strip()
     # Strip spaces Google displays between 4-char blocks in App Passwords
@@ -303,16 +312,13 @@ async def _supabase_list_submissions(cfg: tuple[str, str, str], limit: int) -> L
     return data if isinstance(data, list) else []
 
 
-def _send_gmail_notification_sync(
-    cfg: tuple[str, str, str],
+def _build_notification_content(
     *,
     record_id: str,
     ticket_id: str,
     payload: ContactSubmissionIn,
     created_at_iso: str,
-) -> None:
-    gmail_user, app_password, notify_to = cfg
-
+) -> tuple[str, str, str, str]:
     try:
         dt_utc = datetime.fromisoformat(created_at_iso.replace("Z", "+00:00"))
     except ValueError:
@@ -325,11 +331,7 @@ def _send_gmail_notification_sync(
     safe_scope = _safe_header(payload.scope)
     safe_ticket = _safe_header(ticket_id)
 
-    msg = EmailMessage()
-    msg["Subject"] = f"[Mantis Labs] New Brief {safe_ticket} — {safe_scope} ({safe_name})"
-    msg["From"] = f"Mantis Labs Uplink <{_safe_header(gmail_user)}>"
-    msg["To"] = _safe_header(notify_to)
-    msg["Reply-To"] = safe_email
+    subject = f"[Mantis Labs] New Brief {safe_ticket} — {safe_scope} ({safe_name})"
 
     plain_body = (
         f"MANTIS LABS CORP — NEW CLIENT TRANSMISSION\n"
@@ -346,7 +348,6 @@ def _send_gmail_notification_sync(
         f"{'-' * 48}\n\n"
         f"Reply directly to this email to respond to {safe_name} ({safe_email}).\n"
     )
-    msg.set_content(plain_body)
 
     esc_ticket = html.escape(safe_ticket)
     esc_name = html.escape(safe_name)
@@ -379,6 +380,55 @@ def _send_gmail_notification_sync(
   </div>
 </body>
 </html>"""
+
+    return subject, safe_email, plain_body, html_body
+
+
+async def _send_resend_notification(
+    cfg: tuple[str, str, str],
+    *,
+    subject: str,
+    reply_to: str,
+    plain_body: str,
+    html_body: str,
+) -> None:
+    api_key, from_addr, notify_to = cfg
+    async with httpx.AsyncClient(timeout=8.0) as client:
+        resp = await client.post(
+            "https://api.resend.com/emails",
+            headers={
+                "Authorization": f"Bearer {api_key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "from": from_addr,
+                "to": [notify_to],
+                "reply_to": reply_to,
+                "subject": subject,
+                "text": plain_body,
+                "html": html_body,
+            },
+        )
+    if resp.status_code >= 400:
+        raise RuntimeError(f"Resend HTTP {resp.status_code}: {resp.text[:240]}")
+
+
+def _send_gmail_notification_sync(
+    cfg: tuple[str, str, str],
+    *,
+    subject: str,
+    reply_to: str,
+    plain_body: str,
+    html_body: str,
+) -> None:
+    gmail_user, app_password, notify_to = cfg
+
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg["From"] = f"Mantis Labs Uplink <{_safe_header(gmail_user)}>"
+    msg["To"] = _safe_header(notify_to)
+    msg["Reply-To"] = reply_to
+    msg.set_content(plain_body)
     msg.add_alternative(html_body, subtype="html")
 
     ssl_ctx = ssl.create_default_context()
@@ -418,22 +468,47 @@ async def _try_send_email_alert(
     payload: ContactSubmissionIn,
     created_at_iso: str,
 ) -> bool:
-    cfg = _gmail_config()
-    if not cfg:
+    resend_cfg = _resend_config()
+    gmail_cfg = _gmail_config()
+    if not resend_cfg and not gmail_cfg:
         return False
-    try:
-        await asyncio.to_thread(
-            _send_gmail_notification_sync,
-            cfg,
-            record_id=record_id,
-            ticket_id=ticket_id,
-            payload=payload,
-            created_at_iso=created_at_iso,
-        )
-        return True
-    except Exception as exc:
-        logger.error("Gmail SMTP alert failed for ticket %s: %s", ticket_id, exc)
-        return False
+
+    subject, reply_to, plain_body, html_body = _build_notification_content(
+        record_id=record_id,
+        ticket_id=ticket_id,
+        payload=payload,
+        created_at_iso=created_at_iso,
+    )
+
+    # Prefer Resend HTTPS API (port 443 — never blocked on Vercel serverless egress)
+    if resend_cfg:
+        try:
+            await _send_resend_notification(
+                resend_cfg,
+                subject=subject,
+                reply_to=reply_to,
+                plain_body=plain_body,
+                html_body=html_body,
+            )
+            return True
+        except Exception as exc:
+            logger.error("Resend alert failed for ticket %s: %s", ticket_id, exc)
+
+    if gmail_cfg:
+        try:
+            await asyncio.to_thread(
+                _send_gmail_notification_sync,
+                gmail_cfg,
+                subject=subject,
+                reply_to=reply_to,
+                plain_body=plain_body,
+                html_body=html_body,
+            )
+            return True
+        except Exception as exc:
+            logger.error("Gmail SMTP alert failed for ticket %s: %s", ticket_id, exc)
+
+    return False
 
 
 def _load_local_submissions() -> List[dict]:
@@ -507,12 +582,14 @@ async def add_api_security_headers(request: Request, call_next) -> Response:
 @app.get("/api/health")
 def health_check() -> dict:
     sb = _supabase_config()
+    rs = _resend_config()
     gm = _gmail_config()
+    email_mode = "resend" if rs else ("gmail_smtp" if gm else "not_configured")
     return {
         "status": "ok",
         "service": "Mantis Labs Corp API",
         "database": "supabase" if sb else "local-fallback",
-        "email_notifications": "configured" if gm else "awaiting_app_password",
+        "email_notifications": email_mode,
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
 
