@@ -37,9 +37,9 @@
     // Step 1: Parse the URL query string (e.g., "?id=raam")
     const params = new URLSearchParams(window.location.search);
     const rawId = params.get("id");
-    // Normalize to lowercase + trimmed so "?id=Raam" still resolves cleanly
+    // Normalize to lowercase + trimmed so "?id=Raam" still resolves cleanly; guard against Object.prototype keys
     const memberId = rawId ? rawId.trim().toLowerCase() : "";
-    const member = members[memberId];
+    const member = Object.prototype.hasOwnProperty.call(members, memberId) ? members[memberId] : null;
 
     const profileWindow = document.getElementById("profile-window");
     const notFoundWindow = document.getElementById("not-found-window");
@@ -78,10 +78,13 @@
       highlightsEl.appendChild(el("li", "highlight-chip", item));
     });
 
-    // Step 5: Render External / Contact Links
+    // Step 5: Render External / Contact Links (strict protocol allowlist)
     const linksEl = document.getElementById("member-links");
     linksEl.textContent = "";
     member.links.forEach((item) => {
+      if (!item || typeof item.href !== "string" || !/^(https?:\/\/|mailto:|index\.html)/i.test(item.href)) {
+        return;
+      }
       const a = el("a", "social-link", `[ ${item.label} ]`);
       a.href = item.href;
       // Open external http(s) links in a new tab safely
@@ -92,18 +95,33 @@
       linksEl.appendChild(a);
     });
 
-    // Step 6: Configure the Download Resume button
+    // Step 6: Configure the Download Resume button (gracefully mark pending if PDF file isn't uploaded yet)
     const resumeBtn = document.getElementById("download-resume-btn");
-    if (member.resumeUrl) {
-      resumeBtn.href = encodeURI(member.resumeUrl);
-      resumeBtn.setAttribute("download", member.resumeUrl);
-      resumeBtn.classList.remove("is-disabled");
-    } else {
+    function setResumePending() {
       resumeBtn.removeAttribute("href");
       resumeBtn.removeAttribute("download");
       resumeBtn.classList.add("is-disabled");
       resumeBtn.setAttribute("aria-disabled", "true");
       resumeBtn.textContent = "[ RESUME PDF PENDING ]";
+    }
+
+    if (member.resumeUrl) {
+      const safeResumeHref = encodeURI(member.resumeUrl);
+      resumeBtn.href = safeResumeHref;
+      resumeBtn.setAttribute("download", member.resumeUrl);
+      resumeBtn.classList.remove("is-disabled");
+      resumeBtn.removeAttribute("aria-disabled");
+
+      // Verify same-origin PDF exists so visitors never hit a broken 404 download
+      fetch(safeResumeHref, { method: "HEAD" })
+        .then((res) => {
+          if (!res.ok) setResumePending();
+        })
+        .catch(() => {
+          setResumePending();
+        });
+    } else {
+      setResumePending();
     }
 
     // Step 7: Render Experience Timeline
