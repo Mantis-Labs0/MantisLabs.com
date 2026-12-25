@@ -399,18 +399,26 @@
       return;
     }
 
-    // Mark elements already inside the initial viewport BEFORE activating hidden wipe styles
-    const vh = window.innerHeight || document.documentElement.clientHeight || 900;
-    nodes.forEach((node) => {
-      const rect = node.getBoundingClientRect();
-      if (rect.bottom > 0 && rect.top < vh) {
-        node.classList.add("is-revealed");
-      }
-    });
+    const RESET_MARGIN = 48;
 
+    function syncVisibleNodes() {
+      const vh = window.innerHeight || document.documentElement.clientHeight || 900;
+      const revealBottom = vh * 0.99;
+      nodes.forEach((node) => {
+        const rect = node.getBoundingClientRect();
+        if (rect.bottom > 0 && rect.top < revealBottom) {
+          node.classList.add("is-revealed");
+        } else if (rect.bottom < -RESET_MARGIN || rect.top > vh + RESET_MARGIN) {
+          node.classList.remove("is-revealed");
+        }
+      });
+    }
+
+    // Mark elements already inside the initial viewport BEFORE activating hidden wipe styles
+    syncVisibleNodes();
     document.documentElement.classList.add("wipe-ready");
 
-    // Reveal observer: fires smoothly once element enters inner viewport from top or bottom
+    // Reveal observer: threshold 0 ensures tall cards & short mobile/split-screen viewports never get stuck
     const revealObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -420,12 +428,12 @@
         });
       },
       {
-        threshold: 0.08,
-        rootMargin: "-4% 0px -6% 0px"
+        threshold: 0,
+        rootMargin: "0px 0px -2% 0px"
       }
     );
 
-    // Reset observer: cleanly un-reveals only once completely outside viewport + 40px hysteresis margin
+    // Reset observer: cleanly un-reveals only once completely outside viewport + 48px hysteresis margin
     const resetObserver = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -436,7 +444,7 @@
       },
       {
         threshold: 0,
-        rootMargin: "40px 0px 40px 0px"
+        rootMargin: "48px 0px 48px 0px"
       }
     );
 
@@ -444,6 +452,20 @@
       revealObserver.observe(node);
       resetObserver.observe(node);
     });
+
+    // Safety sweep across resize, orientation change, late load shifts, and fast scroll flings
+    let sweepTimer = null;
+    function scheduleSweep(delay) {
+      clearTimeout(sweepTimer);
+      sweepTimer = setTimeout(() => {
+        requestAnimationFrame(syncVisibleNodes);
+      }, delay);
+    }
+
+    window.addEventListener("load", () => scheduleSweep(40), { once: true });
+    window.addEventListener("resize", () => scheduleSweep(80), { passive: true });
+    window.addEventListener("orientationchange", () => scheduleSweep(120), { passive: true });
+    window.addEventListener("scroll", () => scheduleSweep(140), { passive: true });
   }
 
   document.addEventListener("DOMContentLoaded", async () => {
@@ -736,14 +758,7 @@
           themeApi.runThemeTransition({
             originEl: themeBtn,
             targetIsLight: nextIsLight,
-            applyUpdate: doThemeUpdate,
-            afterDomUpdate: () =>
-              new Promise((resolve) => {
-                requestAnimationFrame(() => {
-                  engine.render(performance.now());
-                  resolve();
-                });
-              })
+            applyUpdate: doThemeUpdate
           });
         } else {
           doThemeUpdate();

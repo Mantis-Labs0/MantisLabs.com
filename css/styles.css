@@ -2407,16 +2407,16 @@ body.is-reloading main#anatomy-scroll {
 }
 
 /* ==========================================================================
-   Scroll-Triggered Slanted Right-to-Left Diagonal Wipe Reveals
+   Scroll-Triggered Slanted Left-to-Right Diagonal Wipe Reveals
    GPU-friendly clip-path + translate3d + opacity · Bidirectional & Repeatable
    ========================================================================== */
 
 :where(html.wipe-ready) .wipe-reveal {
   --wipe-delay: 0ms;
-  --wipe-shift: 24px;
+  --wipe-shift: -24px;
   opacity: 0;
   transform: translate3d(var(--wipe-shift), 0, 0);
-  clip-path: polygon(118% -10%, 118% -10%, 104% 110%, 104% 110%);
+  clip-path: polygon(-10% -18%, -10% -18%, -24% 118%, -24% 118%);
   will-change: clip-path, transform, opacity;
   transition: none;
 }
@@ -2424,7 +2424,8 @@ body.is-reloading main#anatomy-scroll {
 :where(html.wipe-ready) .wipe-reveal.is-revealed {
   opacity: 1;
   transform: translate3d(0, 0, 0);
-  clip-path: polygon(-4% -10%, 118% -10%, 104% 110%, -18% 110%);
+  clip-path: polygon(-10% -18%, 122% -18%, 108% 118%, -24% 118%);
+  will-change: auto;
   transition:
     clip-path 0.64s cubic-bezier(0.22, 1, 0.36, 1) var(--wipe-delay),
     transform 0.64s cubic-bezier(0.22, 1, 0.36, 1) var(--wipe-delay),
@@ -2458,7 +2459,7 @@ body.is-reloading main#anatomy-scroll {
 
 @media (max-width: 768px) {
   :where(html.wipe-ready) .wipe-reveal {
-    --wipe-shift: 16px;
+    --wipe-shift: -16px;
   }
 
   :where(html.wipe-ready) .wipe-reveal.is-revealed {
@@ -2468,11 +2469,19 @@ body.is-reloading main#anatomy-scroll {
       opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1) var(--wipe-delay);
   }
 
-  .wipe-d1 { --wipe-delay: 55ms; }
-  .wipe-d2 { --wipe-delay: 110ms; }
-  .wipe-d3 { --wipe-delay: 165ms; }
-  .wipe-d4 { --wipe-delay: 220ms; }
-  .wipe-d5 { --wipe-delay: 275ms; }
+  .wipe-d1 { --wipe-delay: 50ms; }
+  .wipe-d2 { --wipe-delay: 100ms; }
+  .wipe-d3 { --wipe-delay: 150ms; }
+  .wipe-d4 { --wipe-delay: 200ms; }
+  .wipe-d5 { --wipe-delay: 250ms; }
+}
+
+@media (max-width: 480px) {
+  .wipe-d1 { --wipe-delay: 40ms; }
+  .wipe-d2 { --wipe-delay: 80ms; }
+  .wipe-d3 { --wipe-delay: 120ms; }
+  .wipe-d4 { --wipe-delay: 160ms; }
+  .wipe-d5 { --wipe-delay: 200ms; }
 }
 
 @media (prefers-reduced-motion: reduce) {

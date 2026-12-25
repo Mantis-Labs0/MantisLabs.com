@@ -207,16 +207,17 @@
 
     if (typeof document.startViewTransition === "function") {
       isTransitioning = true;
+      let safetyTimer = setTimeout(() => {
+        isTransitioning = false;
+      }, 900);
+
       let transition;
       try {
         transition = document.startViewTransition(() => {
           applyUpdate();
-          if (typeof afterDomUpdate === "function") {
-            return afterDomUpdate();
-          }
-          return undefined;
         });
       } catch (_) {
+        clearTimeout(safetyTimer);
         isTransitioning = false;
         applyUpdate();
         if (typeof afterDomUpdate === "function") afterDomUpdate();
@@ -235,6 +236,7 @@
             {
               duration: 620,
               easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+              fill: "forwards",
               pseudoElement: "::view-transition-new(root)"
             }
           );
@@ -244,7 +246,9 @@
         });
 
       transition.finished.finally(() => {
+        clearTimeout(safetyTimer);
         isTransitioning = false;
+        if (typeof afterDomUpdate === "function") afterDomUpdate();
       });
       return;
     }
