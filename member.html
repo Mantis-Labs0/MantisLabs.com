@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <!-- Same strict Content Security Policy as index.html (external scripts & Google Fonts only) -->
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-src 'none'; worker-src 'none'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"
+  />
+  <title>Operator Profile — Mantis Labs Corp</title>
+  <meta name="description" content="Operator dossier and resume profile — Mantis Labs Corp." />
+
+  <!-- Matching Mantis Labs fonts: JetBrains Mono (terminal labels) + Montserrat (headings & body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Montserrat:wght@400;500;600;700;800;900&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/member.css" />
+</head>
+<body>
+  <!-- Subtle CRT scanlines & ambient vignette matching the main site -->
+  <div class="crt-scanlines" aria-hidden="true"></div>
+  <div class="crt-vignette" aria-hidden="true"></div>
+
+  <!-- Top HUD Navigation Bar -->
+  <header class="hud-topbar">
+    <a class="back-btn" href="index.html#abdomen">
+      <span class="back-arrow" aria-hidden="true">&larr;</span>
+      <span>BACK TO ROSTER</span>
+    </a>
+
+    <div class="hud-brand">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span>MANTIS LABS // DOSSIER.TTY</span>
+    </div>
+  </header>
+
+  <!-- Main Reusable Terminal Window Container -->
+  <main class="profile-shell">
+    <!-- Normal Profile View (hidden if ?id= is invalid) -->
+    <article id="profile-window" class="term-window">
+      <!-- macOS-style Window Header Bar -->
+      <div class="term-window-header">
+        <div class="term-win-left">
+          <span class="term-win-dots" aria-hidden="true">
+            <i class="dot-r"></i>
+            <i class="dot-y"></i>
+            <i class="dot-g"></i>
+          </span>
+          <span id="window-title" class="term-win-title">OPERATOR // LOADING.PROFILE</span>
+        </div>
+        <span class="term-win-status">
+          <i class="term-blink-dot" aria-hidden="true"></i>
+          <span id="member-status">ONLINE</span>
+        </span>
+      </div>
+
+      <!-- Window Body -->
+      <div class="term-window-body">
+        <!-- 1. Operator Header -->
+        <section class="operator-hero" aria-labelledby="member-name">
+          <div class="hero-top-row">
+            <div class="hero-identity">
+              <div class="eyebrow">&gt; OPERATOR_DOSSIER</div>
+              <h1 class="member-name-row">
+                <i class="node-marker" aria-hidden="true"></i>
+                <span id="member-name">Loading...</span>
+              </h1>
+              <p id="member-title" class="member-title"></p>
+              <p id="member-location" class="member-location"></p>
+            </div>
+
+            <div class="hero-side">
+              <span id="member-badge" class="role-badge">OPERATOR</span>
+            </div>
+          </div>
+
+          <p id="member-bio" class="member-bio"></p>
+
+          <!-- Key Achievements / Highlights Chips -->
+          <ul id="member-highlights" class="highlights-list" aria-label="Key highlights"></ul>
+
+          <!-- Links & Download Resume Row -->
+          <div class="actions-bar">
+            <div id="member-links" class="links-group"></div>
+            <a id="download-resume-btn" class="resume-btn" href="#" download>
+              <span>[ DOWNLOAD RESUME.PDF ]</span>
+            </a>
+          </div>
+        </section>
+
+        <!-- 2. Two-Column Resume Grid (Experience + Projects on left, Skills + Education on right) -->
+        <div class="resume-grid">
+          <div class="resume-col-main">
+            <!-- Experience Timeline -->
+            <section class="profile-section" aria-labelledby="heading-experience">
+              <h2 id="heading-experience" class="section-label">
+                <span class="prompt-chevron" aria-hidden="true">&gt;</span>
+                EXPERIENCE_LOG
+              </h2>
+              <div id="experience-list" class="timeline"></div>
+            </section>
+
+            <!-- Key Projects -->
+            <section class="profile-section" aria-labelledby="heading-projects">
+              <h2 id="heading-projects" class="section-label">
+                <span class="prompt-chevron" aria-hidden="true">&gt;</span>
+                KEY_PROJECTS
+              </h2>
+              <div id="projects-list" class="projects-grid"></div>
+            </section>
+          </div>
+
+          <aside class="resume-col-side">
+            <!-- Technical Skills -->
+            <section class="profile-section" aria-labelledby="heading-skills">
+              <h2 id="heading-skills" class="section-label">
+                <span class="prompt-chevron" aria-hidden="true">&gt;</span>
+                TECHNICAL_SKILLS
+              </h2>
+              <div id="skills-list" class="skills-groups"></div>
+            </section>
+
+            <!-- Education -->
+            <section class="profile-section" aria-labelledby="heading-education">
+              <h2 id="heading-education" class="section-label">
+                <span class="prompt-chevron" aria-hidden="true">&gt;</span>
+                EDUCATION_RECORD
+              </h2>
+              <div id="education-list" class="education-list"></div>
+            </section>
+          </aside>
+        </div>
+
+        <!-- Quick Roster Switcher (jump between all 5 operators) -->
+        <nav class="roster-switcher" aria-label="Switch operator profile">
+          <span class="switcher-label">&gt; SWITCH_OPERATOR:</span>
+          <div id="roster-switcher-links" class="switcher-pills"></div>
+        </nav>
+
+        <!-- Bottom Terminal Status Footer -->
+        <footer class="term-window-footer">
+          <span id="footer-status">&gt; DOSSIER_STATUS: VERIFIED · READ-ONLY</span>
+          <span class="term-footer-ping">
+            SYNC<span class="term-cursor" aria-hidden="true"></span>
+          </span>
+        </footer>
+      </div>
+    </article>
+
+    <!-- Fallback State if someone visits member.html with an unknown ?id= -->
+    <article id="not-found-window" class="term-window is-hidden" aria-live="polite">
+      <div class="term-window-header">
+        <div class="term-win-left">
+          <span class="term-win-dots" aria-hidden="true">
+            <i class="dot-r"></i>
+            <i class="dot-y"></i>
+            <i class="dot-g"></i>
+          </span>
+          <span class="term-win-title">SYSTEM // ERR_404.TTY</span>
+        </div>
+        <span class="term-win-status status-warn">NOT FOUND</span>
+      </div>
+
+      <div class="term-window-body not-found-body">
+        <div class="eyebrow">&gt; ERROR_CODE: 404_OPERATOR_MISSING</div>
+        <h1 class="not-found-title">Operator record not found.</h1>
+        <p id="not-found-msg" class="member-bio">
+          The requested operator ID does not exist in the Mantis Labs roster.
+        </p>
+        <div id="not-found-links" class="switcher-pills"></div>
+        <div class="not-found-actions">
+          <a class="resume-btn" href="index.html#abdomen">[ RETURN TO CORE ROSTER ]</a>
+        </div>
+      </div>
+    </article>
+  </main>
+
+  <!-- Load data first, then the rendering logic (order matters!) -->
+  <script src="js/team-data.js"></script>
+  <script src="js/member.js"></script>
+</body>
+</html>

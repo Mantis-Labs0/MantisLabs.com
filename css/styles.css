@@ -1906,18 +1906,42 @@ html.light-mode .terminal-output {
 /* Operator Nodes inside Core Team Terminal */
 #abdomen .team-node {
   position: relative;
+  display: block;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
   background: rgba(5, 9, 6, 0.72);
   border: 1px solid rgba(57, 255, 20, 0.16);
   border-left: 2px solid var(--green-mid);
   border-radius: 6px;
   padding: 13px 14px;
-  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease;
+  transition: border-color 180ms ease, background-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
 
-#abdomen .team-node:hover {
+#abdomen .team-node:hover,
+#abdomen .team-node:focus-visible {
   background: rgba(10, 18, 12, 0.84);
   border-color: rgba(57, 255, 20, 0.42);
   box-shadow: 0 0 18px rgba(34, 197, 94, 0.12);
+  transform: translateY(-2px);
+  outline: none;
+}
+
+#abdomen .team-cta {
+  display: inline-block;
+  margin-top: 9px;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--green-mid);
+  transition: color 160ms ease, transform 160ms ease;
+}
+
+#abdomen .team-node:hover .team-cta,
+#abdomen .team-node:focus-visible .team-cta {
+  color: var(--green-neon);
+  transform: translateX(3px);
 }
 
 #abdomen .team-node:last-child:nth-child(odd) {
