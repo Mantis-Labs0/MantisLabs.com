@@ -228,8 +228,8 @@
         const snapY = getSnapYForSection(nearest);
         const delta = Math.abs(window.scrollY - snapY);
         lockedSection = nearest;
-        if (delta > 6 && delta < window.innerHeight * 0.55) {
-          glider.glideTo(snapY, 340);
+        if (delta > 10 && delta < window.innerHeight * 0.55) {
+          glider.glideTo(snapY, 360);
         }
       }
     }
@@ -241,7 +241,7 @@
         lockedSection = -1;
       }
       clearTimeout(snapTimer);
-      snapTimer = setTimeout(evaluateSnap, 110);
+      snapTimer = setTimeout(evaluateSnap, 175);
     }, { passive: true });
 
     window.addEventListener("touchstart", () => {
@@ -252,7 +252,7 @@
     window.addEventListener("touchend", () => {
       pointerDown = false;
       clearTimeout(snapTimer);
-      snapTimer = setTimeout(evaluateSnap, 130);
+      snapTimer = setTimeout(evaluateSnap, 210);
     }, { passive: true });
 
     window.addEventListener("pointerdown", () => {
@@ -369,14 +369,20 @@
       setVisible(false, 0.35);
     }, { passive: true });
 
+    let scrollCheckQueued = false;
     window.addEventListener("scroll", () => {
-      // Keep tracking smoothly while scrolling; hide if pointer isn't over text
-      if (!visible) return;
-      const under = document.elementFromPoint(targetX, targetY);
-      const textHit = under && under.closest ? under.closest(TEXT_SELECTOR) : null;
-      if (!textHit || !textHit.textContent || !textHit.textContent.trim()) {
-        setVisible(false, 0.35);
-      }
+      // Coalesce hit-testing into a single rAF so scrolling never forces synchronous layout
+      if (!visible || scrollCheckQueued) return;
+      scrollCheckQueued = true;
+      requestAnimationFrame(() => {
+        scrollCheckQueued = false;
+        if (!visible) return;
+        const under = document.elementFromPoint(targetX, targetY);
+        const textHit = under && under.closest ? under.closest(TEXT_SELECTOR) : null;
+        if (!textHit || !textHit.textContent || !textHit.textContent.trim()) {
+          setVisible(false, 0.35);
+        }
+      });
     }, { passive: true });
   }
 
@@ -463,9 +469,9 @@
     }
 
     window.addEventListener("load", () => scheduleSweep(40), { once: true });
-    window.addEventListener("resize", () => scheduleSweep(80), { passive: true });
-    window.addEventListener("orientationchange", () => scheduleSweep(120), { passive: true });
-    window.addEventListener("scroll", () => scheduleSweep(140), { passive: true });
+    window.addEventListener("resize", () => scheduleSweep(120), { passive: true });
+    window.addEventListener("orientationchange", () => scheduleSweep(160), { passive: true });
+    window.addEventListener("scroll", () => scheduleSweep(240), { passive: true });
   }
 
   document.addEventListener("DOMContentLoaded", async () => {
@@ -639,6 +645,8 @@
       mobileImagesData: window.MANTIS_MOBILE_IMAGES || null,
       splashImageData: window.MANTIS_SPLASH_IMAGE || null,
       skipSplash: hasEnteredSession,
+      lightMode: isLightMode,
+      paletteMode: PALETTES[paletteIdx],
       onReady: () => {
         engineReady = true;
         if (!hasEnteredSession && filledLines >= 9) {
@@ -681,6 +689,25 @@
     });
 
     try {
+      // Load ONLY the orientation bundle needed by this device (+ splash only on first visit)
+      if (window.MantisAssets) {
+        const assetJobs = [window.MantisAssets.loadOrientationBundle()];
+        if (!hasEnteredSession) {
+          assetJobs.push(window.MantisAssets.loadSplashBundle());
+        }
+        const [orientBundle, splashAsset] = await Promise.all(assetJobs);
+        if (orientBundle) {
+          if (orientBundle.isPortrait) {
+            engine.mobileImagesData = orientBundle.images;
+          } else {
+            engine.desktopImagesData = orientBundle.images;
+          }
+        }
+        if (splashAsset) {
+          engine.splashImageData = splashAsset;
+        }
+      }
+
       await engine.init();
       engine.setLightMode(isLightMode);
       engine.setPaletteMode(PALETTES[paletteIdx]);
@@ -734,6 +761,7 @@
       lastAccentProgress = -1;
       const ratio = Math.min(1, Math.max(0, engine.currentProgress / Math.max(1, engine.frames.length - 1)));
       applyAccentTheme(PALETTES[paletteIdx], ratio, isLightMode, lightInk);
+      engine.wake();
       engine.render(performance.now());
     }
 

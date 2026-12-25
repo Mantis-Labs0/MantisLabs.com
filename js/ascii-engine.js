@@ -543,6 +543,19 @@
     return rx * rx + ry * ry <= 1.0;
   }
 
+  function detectPerfTier() {
+    const cores = typeof navigator !== "undefined" && navigator.hardwareConcurrency ? navigator.hardwareConcurrency : 8;
+    const mem = typeof navigator !== "undefined" && navigator.deviceMemory ? navigator.deviceMemory : 8;
+    const saveData = Boolean(typeof navigator !== "undefined" && navigator.connection && navigator.connection.saveData);
+    if (saveData || cores <= 4 || mem <= 4) return "low";
+    if (cores <= 6 || mem <= 6) return "mid";
+    return "high";
+  }
+
+  function nextFrame() {
+    return new Promise((resolve) => requestAnimationFrame(resolve));
+  }
+
   class MantisAsciiEngine {
     constructor(options) {
       this.canvas = options.canvas;
@@ -584,7 +597,8 @@
       this.splashTargetIndex = 0;
 
       // Splash-to-main-page intro scatter state ("hold" -> "morph" -> "done")
-      const skipSplash = Boolean(options.skipSplash || !this.splashImageData);
+      const canLoadSplash = Boolean(this.splashImageData || window.MantisAssets);
+      const skipSplash = Boolean(options.skipSplash || !canLoadSplash);
       this.introPhase = skipSplash ? "done" : "hold";
       this.introElapsed = 0;
       this.introHoldDuration = 1.15;
@@ -600,18 +614,22 @@
       this.reloadBurstStartTime = 0;
       this.reloadBurstDuration = 0.95;
 
-      this.paletteMode = "MONO→GOLD→GREEN";
-      this.scatterMode = "HIGH";
-      this.lightMode = false;
+      this.paletteMode = options.paletteMode || "MONO→GOLD→GREEN";
+      this.scatterMode = options.scatterMode || "HIGH";
+      this.lightMode = Boolean(options.lightMode);
 
       this.decodedImages = [];
       this.frames = [];
+
+      this.perfTier = detectPerfTier();
+      this.dprScale = 1.0;
+      this.lowFpsStreak = 0;
 
       this.vw = window.innerWidth;
       this.vh = window.innerHeight;
       this.isTouchDevice = Boolean(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
       this.isMobile = this.vw < 640 || this.isTouchDevice;
-      this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.25 : 2);
+      this.dpr = this.computeTargetDpr();
       this.lastResizeW = this.vw;
       this.lastResizeH = this.vh;
 
@@ -646,15 +664,44 @@
       this.currentProgress = 0;
       this.progressVel = 0;
 
-      // Timing & FPS readout
+      // Timing, FPS readout & zero-GPU idle-sleep state
       this.lastNow = performance.now();
       this.frameCount = 0;
       this.fpsLastTime = this.lastNow;
       this.fps = 120;
       this.lastTelemetryTime = 0;
+      this.dirty = true;
+      this.idleFrames = 0;
+      this.isSleeping = false;
+      this._isBuildingFrames = false;
+      this._buildGeneration = 0;
+      this._contextLost = false;
 
       this._rafId = null;
       this._resizeTimer = null;
+    }
+
+    computeTargetDpr() {
+      const nativeDpr = window.devicePixelRatio || 1;
+      let maxDpr;
+      if (this.perfTier === "low") {
+        maxDpr = this.isMobile ? 1.0 : 1.35;
+      } else if (this.perfTier === "mid") {
+        maxDpr = this.isMobile ? 1.15 : 1.65;
+      } else {
+        maxDpr = this.isMobile ? 1.25 : 2.0;
+      }
+      return Math.max(0.75, Math.min(nativeDpr, maxDpr) * this.dprScale);
+    }
+
+    wake() {
+      this.dirty = true;
+      this.idleFrames = 0;
+      if (this._contextLost || document.hidden) return;
+      if (this.isSleeping || !this._rafId) {
+        this.isSleeping = false;
+        this.start();
+      }
     }
 
     async init() {
@@ -682,10 +729,10 @@
       this.updateScrollTarget();
       this.currentProgress = this.targetProgress;
       this.progressVel = 0;
-      this.rebuildAllFrames();
       this.bindEvents();
+      await this.rebuildAllFramesAsync();
       this.onReady(this.frames.length);
-      this.start();
+      this.wake();
     }
 
     initWebGLProgram() {
@@ -723,11 +770,33 @@
 
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-      gl.clearColor(10 / 255, 12 / 255, 10 / 255, 1.0);
+      if (this.lightMode) {
+        gl.clearColor(244 / 255, 242 / 255, 236 / 255, 1.0);
+      } else {
+        gl.clearColor(10 / 255, 12 / 255, 10 / 255, 1.0);
+      }
     }
 
     async loadAllImages() {
       const isPortraitMobile = this.vw <= 768 && this.vh > this.vw;
+
+      if (window.MantisAssets) {
+        if (isPortraitMobile && (!Array.isArray(this.mobileImagesData) || this.mobileImagesData.length < 5)) {
+          const loaded = await window.MantisAssets.loadOrientationBundle(true);
+          if (loaded && Array.isArray(loaded.images) && loaded.images.length === 5) {
+            this.mobileImagesData = loaded.images;
+          }
+        } else if (!isPortraitMobile && (!Array.isArray(this.desktopImagesData) || this.desktopImagesData.length < 5)) {
+          const loaded = await window.MantisAssets.loadOrientationBundle(false);
+          if (loaded && Array.isArray(loaded.images) && loaded.images.length === 5) {
+            this.desktopImagesData = loaded.images;
+          }
+        }
+        if (this.introPhase !== "done" && !this.splashImageData) {
+          this.splashImageData = await window.MantisAssets.loadSplashBundle();
+        }
+      }
+
       this.usingMobileVerticalImages = Boolean(
         isPortraitMobile && Array.isArray(this.mobileImagesData) && this.mobileImagesData.length === 5
       );
@@ -773,12 +842,13 @@
       const isMedium = this.vw >= 960 && this.vw < 1200;
 
       const charAspect = 1.56;
+      const tierScale = this.perfTier === "low" ? 0.72 : this.perfTier === "mid" ? 0.88 : 1.0;
 
       if (isPortraitMobile) {
         if (this.usingMobileVerticalImages) {
           // Dedicated vertical (9:16) mobile imagery fills portrait canvas dramatically
           const cols = this.vw < 420 ? 96 : 112;
-          const maxParticles = this.vw < 420 ? 6400 : 7800;
+          const maxParticles = Math.round((this.vw < 420 ? 6400 : 7800) * tierScale);
           const imgAspect = 16 / 9;
           const rows = Math.max(64, Math.round((cols * imgAspect) / charAspect));
           const usableW = this.vw * 0.98;
@@ -789,7 +859,7 @@
         }
 
         const cols = this.vw < 420 ? 104 : 118;
-        const maxParticles = this.vw < 420 ? 6000 : 7200;
+        const maxParticles = Math.round((this.vw < 420 ? 6000 : 7200) * tierScale);
         // Smart upper-stage framing fallback for 16:9 images on portrait mobile
         const stageAspect = 0.78;
         const rows = Math.max(42, Math.round((cols * stageAspect) / charAspect));
@@ -801,7 +871,7 @@
       }
 
       const cols = isMobile ? 88 : isTablet ? 152 : isMedium ? 216 : 256;
-      const maxParticles = isMobile ? 4200 : isTablet ? 9800 : 16800;
+      const maxParticles = Math.round((isMobile ? 4200 : isTablet ? 9800 : 16800) * tierScale);
 
       const imgAspect = 756 / 1344;
       const rows = Math.max(32, Math.round((cols * imgAspect) / charAspect));
@@ -1032,86 +1102,98 @@
     }
 
     /**
-     * Uploads one static GPU VBO + VAO per adjacent specimen pair (0<->1, 1<->2, 2<->3, 3<->4).
+     * Uploads one static GPU VBO + VAO for an adjacent specimen pair (pairIdx <-> pairIdx+1).
      * Zero per-frame buffer uploads or CPU particle loops!
      */
-    buildWebGLPairBuffers() {
+    buildWebGLPairBufferAt(pairIdx) {
       const gl = this.gl;
-      for (const pb of this.pairBuffers) {
-        if (pb.vao) gl.deleteVertexArray(pb.vao);
-        if (pb.vbo) gl.deleteBuffer(pb.vbo);
+      if (!gl || !this.frames[pairIdx] || !this.frames[pairIdx + 1]) return;
+
+      const existing = this.pairBuffers[pairIdx];
+      if (existing) {
+        if (existing.vao) gl.deleteVertexArray(existing.vao);
+        if (existing.vbo) gl.deleteBuffer(existing.vbo);
       }
-      this.pairBuffers = [];
 
       const floatsPerInstance = 20;
       const stride = floatsPerInstance * 4;
+      const listA = this.frames[pairIdx].particles;
+      const listB = this.frames[pairIdx + 1].particles;
+      const lenA = listA.length;
+      const lenB = listB.length;
+      const count = Math.max(lenA, lenB);
+
+      const data = new Float32Array(count * floatsPerInstance);
+      let o = 0;
+
+      for (let i = 0; i < count; i++) {
+        const pA = i < lenA ? listA[i] : listA[i % lenA];
+        const pB = i < lenB ? listB[i] : listB[i % lenB];
+        const fadeMode = i >= lenA ? 1.0 : i >= lenB ? -1.0 : 0.0;
+
+        // loc 0: aPosA (3)
+        data[o++] = pA.x;
+        data[o++] = pA.y;
+        data[o++] = pA.z;
+        // loc 1: aPosB (3)
+        data[o++] = pB.x;
+        data[o++] = pB.y;
+        data[o++] = pB.z;
+        // loc 2: aMetaA (3)
+        data[o++] = pA.glyphIdx;
+        data[o++] = pA.shade;
+        data[o++] = pA.green;
+        // loc 3: aMetaB (3)
+        data[o++] = pB.glyphIdx;
+        data[o++] = pB.shade;
+        data[o++] = pB.green;
+        // loc 4: aSwirl (4)
+        data[o++] = pA.baseAngle;
+        data[o++] = pA.radialFactor;
+        data[o++] = pA.swirlDir;
+        data[o++] = pA.zBurst;
+        // loc 5: aExtra (4)
+        data[o++] = pB.zBurst;
+        data[o++] = fadeMode;
+        data[o++] = pA.scrambleSeed;
+        data[o++] = 1.0;
+      }
+
+      const vao = gl.createVertexArray();
+      const vbo = gl.createBuffer();
+      gl.bindVertexArray(vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+
+      const attribs = [
+        [0, 3, 0],
+        [1, 3, 12],
+        [2, 3, 24],
+        [3, 3, 36],
+        [4, 4, 48],
+        [5, 4, 64]
+      ];
+      for (const [loc, size, offset] of attribs) {
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, offset);
+        gl.vertexAttribDivisor(loc, 1);
+      }
+
+      gl.disableVertexAttribArray(6);
+      gl.bindVertexArray(null);
+      this.pairBuffers[pairIdx] = { vao, vbo, count, lenA, lenB };
+    }
+
+    buildWebGLPairBuffers() {
+      const gl = this.gl;
+      for (const pb of this.pairBuffers) {
+        if (pb && pb.vao) gl.deleteVertexArray(pb.vao);
+        if (pb && pb.vbo) gl.deleteBuffer(pb.vbo);
+      }
+      this.pairBuffers = new Array(Math.max(0, this.frames.length - 1)).fill(null);
 
       for (let pairIdx = 0; pairIdx < this.frames.length - 1; pairIdx++) {
-        const listA = this.frames[pairIdx].particles;
-        const listB = this.frames[pairIdx + 1].particles;
-        const lenA = listA.length;
-        const lenB = listB.length;
-        const count = Math.max(lenA, lenB);
-
-        const data = new Float32Array(count * floatsPerInstance);
-        let o = 0;
-
-        for (let i = 0; i < count; i++) {
-          const pA = i < lenA ? listA[i] : listA[i % lenA];
-          const pB = i < lenB ? listB[i] : listB[i % lenB];
-          const fadeMode = i >= lenA ? 1.0 : i >= lenB ? -1.0 : 0.0;
-
-          // loc 0: aPosA (3)
-          data[o++] = pA.x;
-          data[o++] = pA.y;
-          data[o++] = pA.z;
-          // loc 1: aPosB (3)
-          data[o++] = pB.x;
-          data[o++] = pB.y;
-          data[o++] = pB.z;
-          // loc 2: aMetaA (3)
-          data[o++] = pA.glyphIdx;
-          data[o++] = pA.shade;
-          data[o++] = pA.green;
-          // loc 3: aMetaB (3)
-          data[o++] = pB.glyphIdx;
-          data[o++] = pB.shade;
-          data[o++] = pB.green;
-          // loc 4: aSwirl (4)
-          data[o++] = pA.baseAngle;
-          data[o++] = pA.radialFactor;
-          data[o++] = pA.swirlDir;
-          data[o++] = pA.zBurst;
-          // loc 5: aExtra (4)
-          data[o++] = pB.zBurst;
-          data[o++] = fadeMode;
-          data[o++] = pA.scrambleSeed;
-          data[o++] = 1.0;
-        }
-
-        const vao = gl.createVertexArray();
-        const vbo = gl.createBuffer();
-        gl.bindVertexArray(vao);
-        gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-        gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-
-        const attribs = [
-          [0, 3, 0],
-          [1, 3, 12],
-          [2, 3, 24],
-          [3, 3, 36],
-          [4, 4, 48],
-          [5, 4, 64]
-        ];
-        for (const [loc, size, offset] of attribs) {
-          gl.enableVertexAttribArray(loc);
-          gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, offset);
-          gl.vertexAttribDivisor(loc, 1);
-        }
-
-        gl.disableVertexAttribArray(6);
-        gl.bindVertexArray(null);
-        this.pairBuffers.push({ vao, vbo, count, lenA, lenB });
+        this.buildWebGLPairBufferAt(pairIdx);
       }
     }
 
@@ -1129,7 +1211,8 @@
       const imgAspect = imgH / imgW; // ~1.637 portrait
 
       const isBigScreen = !geom.isMobile && this.vw >= 1024;
-      const maxParticles = geom.isMobile ? 6400 : (isBigScreen ? 16500 : 14500);
+      const tierScale = this.perfTier === "low" ? 0.72 : this.perfTier === "mid" ? 0.88 : 1.0;
+      const maxParticles = Math.round((geom.isMobile ? 6400 : (isBigScreen ? 16500 : 14500)) * tierScale);
       const targetH = this.vh * (geom.isMobile ? 0.78 : (isBigScreen ? 0.93 : 0.84));
       const targetW = Math.min(this.vw * 0.92, targetH / imgAspect);
       const finalH = targetW * imgAspect;
@@ -1312,11 +1395,12 @@
         this.currentProgress = this.targetProgress;
         this.progressVel = 0;
         const targetIdx = clamp(Math.round(this.targetProgress), 0, Math.max(0, this.frames.length - 1));
-        if (this.useWebGL && this.geom && targetIdx !== this.splashTargetIndex) {
+        if (this.useWebGL && this.geom && targetIdx !== this.splashTargetIndex && this.frames[targetIdx]) {
           this.buildWebGLSplashBuffer(this.geom, targetIdx);
         }
         this.introPhase = "morph";
         this.introElapsed = 0;
+        this.wake();
       }
     }
 
@@ -1325,10 +1409,90 @@
         this.reloadBurstPending = false;
         this.reloadBurstActive = true;
         this.reloadBurstStartTime = performance.now();
+        this.wake();
       }
     }
 
+    /**
+     * Chunked non-blocking frame sampler:
+     * Samples the active priority frame (+ splash or neighbor) first so first paint
+     * happens in ~30ms, then yields across requestAnimationFrame ticks for the rest
+     * with zero 250ms+ main-thread freeze.
+     */
+    async rebuildAllFramesAsync() {
+      const buildId = ++this._buildGeneration;
+      this._isBuildingFrames = true;
+
+      const geom = this.getGridGeometry();
+      this.geom = geom;
+      const total = this.decodedImages.length;
+
+      if (this.useWebGL && this.gl) {
+        for (const pb of this.pairBuffers) {
+          if (pb && pb.vao) this.gl.deleteVertexArray(pb.vao);
+          if (pb && pb.vbo) this.gl.deleteBuffer(pb.vbo);
+        }
+        this.pairBuffers = new Array(Math.max(0, total - 1)).fill(null);
+        this.buildWebGLAtlas(geom);
+      } else {
+        this.pairBuffers = [];
+      }
+
+      this.frames = new Array(total).fill(null);
+      if (total === 0) {
+        this._isBuildingFrames = false;
+        return;
+      }
+
+      const priorityIdx = clamp(Math.round(this.targetProgress), 0, total - 1);
+      const neighborIdx = priorityIdx < total - 1 ? priorityIdx + 1 : Math.max(0, priorityIdx - 1);
+
+      const order = [priorityIdx];
+      if (neighborIdx !== priorityIdx) order.push(neighborIdx);
+      for (let i = 0; i < total; i++) {
+        if (!order.includes(i)) order.push(i);
+      }
+
+      const sampleAt = (idx) => {
+        const entry = this.decodedImages[idx];
+        if (!entry) return;
+        this.frames[idx] = this.sampleImageToFrame(entry.img, entry.meta, geom);
+        if (this.useWebGL && this.gl) {
+          if (idx > 0 && this.frames[idx - 1]) this.buildWebGLPairBufferAt(idx - 1);
+          if (idx < total - 1 && this.frames[idx + 1]) this.buildWebGLPairBufferAt(idx);
+        }
+      };
+
+      // Build immediate visible target first
+      sampleAt(order[0]);
+      if (this.useWebGL && this.gl && this.introPhase !== "done") {
+        this.buildWebGLSplashBuffer(geom, priorityIdx);
+        this.dirty = true;
+        this.render(performance.now());
+      } else if (order.length > 1) {
+        sampleAt(order[1]);
+        this.dirty = true;
+        this.render(performance.now());
+      }
+
+      const startIdx = this.introPhase !== "done" ? 1 : 2;
+      for (let k = startIdx; k < order.length; k++) {
+        await nextFrame();
+        if (this._buildGeneration !== buildId) return;
+        sampleAt(order[k]);
+      }
+
+      if (this._buildGeneration !== buildId) return;
+      this.offscreen.width = 1;
+      this.offscreen.height = 1;
+      this._isBuildingFrames = false;
+      this.dirty = true;
+      this.wake();
+    }
+
     rebuildAllFrames() {
+      this._buildGeneration++;
+      this._isBuildingFrames = false;
       const geom = this.getGridGeometry();
       this.geom = geom;
       this.frames = this.decodedImages.map((entry) => this.sampleImageToFrame(entry.img, entry.meta, geom));
@@ -1341,14 +1505,17 @@
       }
       this.offscreen.width = 1;
       this.offscreen.height = 1;
+      this.wake();
     }
 
     setPaletteMode(mode) {
       this.paletteMode = mode;
+      this.wake();
     }
 
     setScatterMode(mode) {
       this.scatterMode = mode;
+      this.wake();
     }
 
     setLightMode(isLight) {
@@ -1360,6 +1527,7 @@
           this.gl.clearColor(10 / 255, 12 / 255, 10 / 255, 1.0); // #0a0c0a void dark
         }
       }
+      this.wake();
     }
 
     resizeCanvas() {
@@ -1367,7 +1535,7 @@
       this.vh = window.innerHeight;
       this.isTouchDevice = Boolean(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
       this.isMobile = this.vw < 640 || this.isTouchDevice;
-      this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.25 : 2);
+      this.dpr = this.computeTargetDpr();
       this.lastResizeW = this.vw;
       this.lastResizeH = this.vh;
       this.canvas.width = Math.floor(this.vw * this.dpr);
@@ -1399,20 +1567,39 @@
 
           this.resizeCanvas();
           this.cacheLayoutMetrics();
-          const wantVertical = Boolean(
-            this.vw <= 768 && this.vh > this.vw &&
-            Array.isArray(this.mobileImagesData) && this.mobileImagesData.length === 5
-          );
+          const wantVertical = Boolean(this.vw <= 768 && this.vh > this.vw);
           if (wantVertical !== this.usingMobileVerticalImages) {
             this.loadAllImages().then(() => {
-              this.rebuildAllFrames();
-              this.updateScrollTarget();
+              this.rebuildAllFramesAsync().then(() => {
+                this.updateScrollTarget();
+                this.wake();
+              });
             });
           } else {
-            this.rebuildAllFrames();
-            this.updateScrollTarget();
+            this.rebuildAllFramesAsync().then(() => {
+              this.updateScrollTarget();
+              this.wake();
+            });
           }
         }, 160);
+      });
+
+      this.canvas.addEventListener("webglcontextlost", (e) => {
+        e.preventDefault();
+        this._contextLost = true;
+        if (this._rafId) {
+          cancelAnimationFrame(this._rafId);
+          this._rafId = null;
+        }
+      });
+
+      this.canvas.addEventListener("webglcontextrestored", () => {
+        this._contextLost = false;
+        if (this.useWebGL && this.gl) {
+          this.initWebGLProgram();
+          this.resizeCanvas();
+          this.rebuildAllFramesAsync().then(() => this.wake());
+        }
       });
 
       document.addEventListener("visibilitychange", () => {
@@ -1421,22 +1608,27 @@
             cancelAnimationFrame(this._rafId);
             this._rafId = null;
           }
-        } else if (!this._rafId) {
-          this.start();
+        } else {
+          this.wake();
         }
       });
 
-      window.addEventListener("scroll", () => this.updateScrollTarget(), { passive: true });
+      window.addEventListener("scroll", () => {
+        this.updateScrollTarget();
+        this.wake();
+      }, { passive: true });
 
       const UI_OVERLAY_SELECTOR =
         ".hero-block, .term-card, .project-card, .chrome-bar, .splash-overlay, .jump-rail";
 
       const resetCursorScatter = () => {
+        const hadActivity = this.cursorActive > 0.001 || this.cursorActiveTarget > 0.001 || this.cursorEnergy > 0.002;
         this.targetTiltX = 0;
         this.targetTiltY = 0;
         this.cursorActiveTarget = 0.0;
         this.lastPointerX = null;
         this.lastPointerY = null;
+        if (hadActivity) this.wake();
       };
 
       window.addEventListener("pointermove", (e) => {
@@ -1467,6 +1659,7 @@
         }
         this.lastPointerX = e.clientX;
         this.lastPointerY = e.clientY;
+        this.wake();
       }, { passive: true });
 
       window.addEventListener("wheel", () => {
@@ -1506,11 +1699,36 @@
       }
     }
 
+    isSettled() {
+      if (this.dirty || this._isBuildingFrames) return false;
+      if (this.introPhase === "morph") return false;
+      if (this.reloadBurstPending || this.reloadBurstActive) return false;
+      if (Math.abs(this.targetProgress - this.currentProgress) >= 0.0003) return false;
+      if (Math.abs(this.progressVel) >= 0.0007) return false;
+      if (Math.abs(this.targetTiltX - this.tiltX) >= 0.0005) return false;
+      if (Math.abs(this.targetTiltY - this.tiltY) >= 0.0005) return false;
+      if (this.cursorActive > 0.002 || this.cursorActiveTarget > 0.002 || this.cursorEnergy > 0.002) return false;
+      return true;
+    }
+
     start() {
       if (this._rafId) cancelAnimationFrame(this._rafId);
+      this.isSleeping = false;
       this.lastNow = performance.now();
+      this.frameCount = 0;
+      this.fpsLastTime = this.lastNow;
       const loop = (now) => {
         this.render(now);
+        if (this.isSettled()) {
+          this.idleFrames++;
+          if (this.idleFrames >= 12) {
+            this.isSleeping = true;
+            this._rafId = null;
+            return;
+          }
+        } else {
+          this.idleFrames = 0;
+        }
         this._rafId = requestAnimationFrame(loop);
       };
       this._rafId = requestAnimationFrame(loop);
@@ -1564,16 +1782,27 @@
         this.cursorVelY = 0.0;
       }
 
-      // Accurate real-time FPS counter
+      // Accurate real-time FPS counter + adaptive DPR down-step under sustained GPU load
       this.frameCount++;
       const elapsed = now - this.fpsLastTime;
       if (elapsed >= 400) {
         this.fps = Math.round((this.frameCount * 1000) / elapsed);
         this.frameCount = 0;
         this.fpsLastTime = now;
+        const isAnimating = !this.isSettled() && !this._isBuildingFrames;
+        if (isAnimating && this.fps > 4 && this.fps < 38 && this.dprScale > 0.68) {
+          this.lowFpsStreak++;
+          if (this.lowFpsStreak >= 3) {
+            this.lowFpsStreak = 0;
+            this.dprScale = Math.max(0.65, this.dprScale * 0.85);
+            this.resizeCanvas();
+          }
+        } else {
+          this.lowFpsStreak = 0;
+        }
       }
 
-      if (this.frames.length < 2) return;
+      if (this.frames.length === 0) return;
 
       // Splash-screen hold -> 3D scatter morph into first main-page mantis (00 full_mantis)
       if (this.introPhase !== "done" && this.useWebGL && this.gl && this.splashPairBuffer) {
@@ -1640,6 +1869,7 @@
           gl.bindVertexArray(pb.vao);
           gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pb.count);
           gl.bindVertexArray(null);
+          this.dirty = false;
           return;
         }
       } else if (this.introPhase !== "done") {
@@ -1649,6 +1879,11 @@
           this.onIntroReveal();
         }
         this.onIntroDone();
+      }
+
+      if (this.frames.length < 2) {
+        this.dirty = false;
+        return;
       }
 
       const maxIdx = this.frames.length - 1;
@@ -1690,11 +1925,28 @@
 
       let activeCount = 0;
 
-      if (this.useWebGL && this.gl && this.pairBuffers[pairIdx]) {
+      let activePair = this.pairBuffers[pairIdx];
+      let drawT = t;
+      if (this.useWebGL && this.gl && !activePair) {
+        for (let offset = 1; offset < this.pairBuffers.length; offset++) {
+          if (this.pairBuffers[pairIdx - offset]) {
+            activePair = this.pairBuffers[pairIdx - offset];
+            drawT = 1.0;
+            break;
+          }
+          if (this.pairBuffers[pairIdx + offset]) {
+            activePair = this.pairBuffers[pairIdx + offset];
+            drawT = 0.0;
+            break;
+          }
+        }
+      }
+
+      if (this.useWebGL && this.gl && activePair) {
         const gl = this.gl;
         const u = this.uniforms;
-        const pb = this.pairBuffers[pairIdx];
-        activeCount = t === 0 ? pb.lenA : t === 1 ? pb.lenB : pb.count;
+        const pb = activePair;
+        activeCount = drawT === 0 ? pb.lenA : drawT === 1 ? pb.lenB : pb.count;
 
         gl.clear(gl.COLOR_BUFFER_BIT);
         gl.useProgram(this.program);
@@ -1703,7 +1955,7 @@
 
         gl.uniform2f(u.uViewport, this.vw, this.vh);
         gl.uniform2f(u.uTileSize, this.tileCssW, this.tileCssH);
-        gl.uniform1f(u.uT, t);
+        gl.uniform1f(u.uT, drawT);
         gl.uniform1f(u.uDispersal, dispersal);
         gl.uniform1f(u.uScatterScale, scatterScale);
         gl.uniform1f(u.uColorProgress, colorProgress);
@@ -1725,47 +1977,55 @@
       } else if (this.ctx2d) {
         // Minimal Canvas2D fallback if WebGL2 is disabled in browser settings
         const ctx = this.ctx2d;
-        const frame = this.frames[Math.round(clamped)];
-        activeCount = frame.particles.length;
-        ctx.fillStyle = this.lightMode ? "#f4f2ec" : "#0a0c0a";
-        ctx.fillRect(0, 0, this.vw, this.vh);
-        ctx.font = `600 ${Math.max(7, Math.round(frame.cellH))}px "JetBrains Mono", monospace`;
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        const cx = this.vw * 0.5;
-        const cy = this.vh * 0.5;
-        for (let i = 0; i < frame.particles.length; i += 2) {
-          const p = frame.particles[i];
-          ctx.fillStyle = this.lightMode
-            ? (p.green ? "#222622" : "#a8aba4")
-            : (p.green ? "#39ff14" : "#6c736c");
-          ctx.fillText(ATLAS_GLYPHS[p.glyphIdx], cx + p.x, cy + p.y);
+        const frame = this.frames[Math.round(clamped)] || this.frames.find(Boolean);
+        if (frame) {
+          activeCount = frame.particles.length;
+          ctx.fillStyle = this.lightMode ? "#f4f2ec" : "#0a0c0a";
+          ctx.fillRect(0, 0, this.vw, this.vh);
+          ctx.font = `600 ${Math.max(7, Math.round(frame.cellH))}px "JetBrains Mono", monospace`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          const cx = this.vw * 0.5;
+          const cy = this.vh * 0.5;
+          for (let i = 0; i < frame.particles.length; i += 2) {
+            const p = frame.particles[i];
+            ctx.fillStyle = this.lightMode
+              ? (p.green ? "#222622" : "#a8aba4")
+              : (p.green ? "#39ff14" : "#6c736c");
+            ctx.fillText(ATLAS_GLYPHS[p.glyphIdx], cx + p.x, cy + p.y);
+          }
         }
       }
 
-      // Throttled DOM telemetry (~16Hz) so DOM writes never interrupt 120Hz rendering
-      if (now - this.lastTelemetryTime >= 60) {
-        this.lastTelemetryTime = now;
+      // Throttled DOM telemetry (~16Hz) + guaranteed final flush right before idle-sleep
+      const forceTelemetry = this.dirty || this.idleFrames === 11;
+      if (forceTelemetry || now - this.lastTelemetryTime >= 60) {
         const nearestIdx = Math.round(clamped);
-        const scrollPct = Math.round((window.scrollY / this.maxScroll) * 100);
-        const frameMeta = this.frames[nearestIdx].meta;
+        const frameObj = this.frames[nearestIdx];
+        if (frameObj && frameObj.meta) {
+          this.lastTelemetryTime = now;
+          const scrollPct = Math.round((window.scrollY / this.maxScroll) * 100);
+          const frameMeta = frameObj.meta;
 
-        this.onTelemetry({
-          activeSectionIndex: nearestIdx,
-          scrollPct: clamp(scrollPct, 0, 100),
-          scrollRatio: colorProgress,
-          colorProgress,
-          progress: clamped,
-          targetProgress: this.targetProgress,
-          isLocked: t === 0 || t === 1,
-          cols: this.geom.cols,
-          rows: this.geom.rows,
-          particles: activeCount,
-          fps: this.fps,
-          frameTitle: frameMeta.title,
-          specimenIndex: frameMeta.index
-        });
+          this.onTelemetry({
+            activeSectionIndex: nearestIdx,
+            scrollPct: clamp(scrollPct, 0, 100),
+            scrollRatio: colorProgress,
+            colorProgress,
+            progress: clamped,
+            targetProgress: this.targetProgress,
+            isLocked: t === 0 || t === 1,
+            cols: this.geom.cols,
+            rows: this.geom.rows,
+            particles: activeCount,
+            fps: this.fps,
+            frameTitle: frameMeta.title,
+            specimenIndex: frameMeta.index
+          });
+        }
       }
+
+      this.dirty = false;
     }
   }
 

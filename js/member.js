@@ -101,6 +101,47 @@
     });
   }
 
+  function initMemberRevealAnimations() {
+    const targets = Array.from(
+      document.querySelectorAll(
+        "#profile-window .operator-hero, #profile-window .timeline-item, #profile-window .project-card, #profile-window .skill-group, #profile-window .edu-card"
+      )
+    );
+    if (targets.length === 0) return;
+
+    const reducedMotion = Boolean(
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+    if (reducedMotion || typeof window.IntersectionObserver !== "function") {
+      return;
+    }
+
+    targets.forEach((node, idx) => {
+      node.classList.add("member-reveal", `m-d${Math.min(4, idx % 5)}`);
+    });
+
+    document.documentElement.classList.add("member-wipe-ready");
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-revealed");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      {
+        threshold: 0,
+        rootMargin: "0px 0px -2% 0px"
+      }
+    );
+
+    requestAnimationFrame(() => {
+      targets.forEach((node) => observer.observe(node));
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
     initMemberThemeControls();
     const members = window.TEAM_MEMBERS || {};
@@ -267,5 +308,8 @@
 
     // Step 11: Render Quick Operator Switcher
     renderSwitcher(document.getElementById("roster-switcher-links"), members, member.id);
+
+    // Step 12: Smooth GPU-only diagonal entrance reveals across profile sections
+    initMemberRevealAnimations();
   });
 })();
