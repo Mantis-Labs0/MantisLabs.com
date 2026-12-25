@@ -5,7 +5,8 @@
 (function () {
   "use strict";
 
-  const PALETTES = ["MONO→GOLD→GREEN", "DUAL_TONE", "EMERALD", "MONO"];
+  const themeApi = window.MantisTheme || null;
+  const PALETTES = themeApi ? themeApi.PALETTES : ["MONO→GOLD→GREEN", "DUAL_TONE", "EMERALD", "MONO"];
   const SCATTERS = ["HIGH", "LOW"];
   const SESSION_ENTERED_KEY = "mantis_entered";
   const SESSION_SCROLL_KEY = "mantis_scroll_y";
@@ -48,6 +49,10 @@
   }
 
   function applyAccentTheme(mode, progress, isLight, lightInk) {
+    if (themeApi) {
+      themeApi.applyAccentTheme(mode, progress, isLight, lightInk);
+      return;
+    }
     const root = document.documentElement.style;
 
     if (isLight) {
@@ -565,25 +570,44 @@
       }
     });
 
-    let isLightMode = false;
-    let lightInk = "EMERALD"; // "EMERALD" | "BLACK"
-    let paletteIdx = 0;
+    const initialThemeState = themeApi
+      ? themeApi.loadState()
+      : { isLight: false, lightInk: "EMERALD", palette: PALETTES[0] };
+
+    let isLightMode = initialThemeState.isLight;
+    let lightInk = initialThemeState.lightInk; // "EMERALD" | "BLACK"
+    let paletteIdx = Math.max(0, PALETTES.indexOf(initialThemeState.palette));
     let scatterIdx = 0;
     let lastActiveSection = -1;
     let lastAccentProgress = -1;
     let lastScrollTxt = "";
 
     function syncThemeClasses() {
-      const rootEl = document.documentElement;
-      rootEl.classList.toggle("light-mode", isLightMode);
-      rootEl.classList.toggle("ink-emerald", isLightMode && lightInk === "EMERALD");
-      rootEl.classList.toggle("ink-black", isLightMode && lightInk === "BLACK");
+      if (themeApi) {
+        themeApi.applyRootClasses(isLightMode, lightInk);
+      } else {
+        const rootEl = document.documentElement;
+        rootEl.classList.toggle("light-mode", isLightMode);
+        rootEl.classList.toggle("ink-emerald", isLightMode && lightInk === "EMERALD");
+        rootEl.classList.toggle("ink-black", isLightMode && lightInk === "BLACK");
+      }
       if (themeLabel) themeLabel.textContent = isLightMode ? "LIGHT" : "DARK";
       if (inkLabel) inkLabel.textContent = lightInk;
+      if (paletteLabel) paletteLabel.textContent = PALETTES[paletteIdx];
+    }
+
+    function persistThemeState() {
+      if (themeApi) {
+        themeApi.saveState({
+          isLight: isLightMode,
+          lightInk,
+          palette: PALETTES[paletteIdx]
+        });
+      }
     }
 
     syncThemeClasses();
-    applyAccentTheme(PALETTES[0], 0, isLightMode, lightInk);
+    applyAccentTheme(PALETTES[paletteIdx], 0, isLightMode, lightInk);
 
     const engine = new window.MantisAsciiEngine({
       canvas,
@@ -636,6 +660,8 @@
 
     try {
       await engine.init();
+      engine.setLightMode(isLightMode);
+      engine.setPaletteMode(PALETTES[paletteIdx]);
       if (hasEnteredSession) {
         engine.cacheLayoutMetrics();
         engine.updateScrollTarget();
@@ -643,6 +669,7 @@
         engine.progressVel = 0;
         const ratio = Math.min(1, Math.max(0, engine.currentProgress / Math.max(1, engine.frames.length - 1)));
         applyAccentTheme(PALETTES[paletteIdx], ratio, isLightMode, lightInk);
+        engine.render(performance.now());
 
         // Wait for a clean compositor frame AFTER all WebGL VBOs are uploaded so the scan + 3D reassembly run at locked 120Hz with zero mid-sweep stall
         requestAnimationFrame(() => {
@@ -653,6 +680,8 @@
             setTimeout(() => document.body.classList.remove("is-reloading"), 1450);
           });
         });
+      } else {
+        engine.render(performance.now());
       }
     } catch (err) {
       engineReady = true;
@@ -671,20 +700,61 @@
 
     const snapLock = initSectionSnapLock(engine, sections, glider);
 
+    function applyExternalThemeSync() {
+      if (!themeApi) return;
+      const latest = themeApi.loadState();
+      isLightMode = latest.isLight;
+      lightInk = latest.lightInk;
+      paletteIdx = Math.max(0, PALETTES.indexOf(latest.palette));
+      syncThemeClasses();
+      engine.setLightMode(isLightMode);
+      engine.setPaletteMode(PALETTES[paletteIdx]);
+      lastAccentProgress = -1;
+      const ratio = Math.min(1, Math.max(0, engine.currentProgress / Math.max(1, engine.frames.length - 1)));
+      applyAccentTheme(PALETTES[paletteIdx], ratio, isLightMode, lightInk);
+      engine.render(performance.now());
+    }
+
+    window.addEventListener("storage", applyExternalThemeSync);
+    window.addEventListener("pageshow", applyExternalThemeSync);
+
     if (themeBtn) {
       themeBtn.addEventListener("click", () => {
-        isLightMode = !isLightMode;
-        syncThemeClasses();
-        engine.setLightMode(isLightMode);
-        lastAccentProgress = -1;
-        const ratio = Math.min(1, Math.max(0, engine.currentProgress / Math.max(1, engine.frames.length - 1)));
-        applyAccentTheme(PALETTES[paletteIdx], ratio, isLightMode, lightInk);
+        const nextIsLight = !isLightMode;
+        const doThemeUpdate = () => {
+          isLightMode = nextIsLight;
+          persistThemeState();
+          syncThemeClasses();
+          engine.setLightMode(isLightMode);
+          lastAccentProgress = -1;
+          const ratio = Math.min(1, Math.max(0, engine.currentProgress / Math.max(1, engine.frames.length - 1)));
+          applyAccentTheme(PALETTES[paletteIdx], ratio, isLightMode, lightInk);
+          engine.render(performance.now());
+        };
+
+        if (themeApi) {
+          themeApi.runThemeTransition({
+            originEl: themeBtn,
+            targetIsLight: nextIsLight,
+            applyUpdate: doThemeUpdate,
+            afterDomUpdate: () =>
+              new Promise((resolve) => {
+                requestAnimationFrame(() => {
+                  engine.render(performance.now());
+                  resolve();
+                });
+              })
+          });
+        } else {
+          doThemeUpdate();
+        }
       });
     }
 
     if (inkBtn) {
       inkBtn.addEventListener("click", () => {
         lightInk = lightInk === "EMERALD" ? "BLACK" : "EMERALD";
+        persistThemeState();
         syncThemeClasses();
         lastAccentProgress = -1;
         const ratio = Math.min(1, Math.max(0, engine.currentProgress / Math.max(1, engine.frames.length - 1)));
@@ -696,6 +766,7 @@
       paletteBtn.addEventListener("click", () => {
         paletteIdx = (paletteIdx + 1) % PALETTES.length;
         const mode = PALETTES[paletteIdx];
+        persistThemeState();
         paletteLabel.textContent = mode;
         engine.setPaletteMode(mode);
         lastAccentProgress = -1;

@@ -19,7 +19,8 @@
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Montserrat:wght@400;500;600;700;800;900&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="css/member.css?v=roster-profiles1" />
+  <link rel="stylesheet" href="css/member.css?v=theme-sync1" />
+  <script src="js/theme-sync.js?v=theme-sync1"></script>
 </head>
 <body>
   <!-- Subtle CRT scanlines & ambient vignette matching the main site -->
@@ -28,14 +29,30 @@
 
   <!-- Top HUD Navigation Bar -->
   <header class="hud-topbar">
-    <a class="back-btn" href="index.html#abdomen">
-      <span class="back-arrow" aria-hidden="true">&larr;</span>
-      <span>BACK TO ROSTER</span>
-    </a>
+    <div class="hud-left">
+      <a class="back-btn" href="index.html#abdomen">
+        <span class="back-arrow" aria-hidden="true">&larr;</span>
+        <span>BACK TO ROSTER</span>
+      </a>
+      <div class="hud-brand">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>MANTIS LABS // DOSSIER.TTY</span>
+      </div>
+    </div>
 
-    <div class="hud-brand">
-      <span class="status-dot" aria-hidden="true"></span>
-      <span>MANTIS LABS // DOSSIER.TTY</span>
+    <div class="hud-controls">
+      <button id="btn-theme" class="term-btn" type="button" title="Switch between Dark and Light mode">
+        <span class="btn-prefix">MODE:</span>
+        <strong id="val-theme">DARK</strong>
+      </button>
+      <button id="btn-ink" class="term-btn ink-toggle-btn" type="button" title="Choose Black or Emerald text in Light Mode">
+        <span class="btn-prefix">TEXT:</span>
+        <strong id="val-ink">EMERALD</strong>
+      </button>
+      <button id="btn-palette" class="term-btn" type="button" title="Cycle HUD accent palette">
+        <span class="btn-prefix">PALETTE:</span>
+        <strong id="val-palette">MONO→GOLD→GREEN</strong>
+      </button>
     </div>
   </header>
 
@@ -181,7 +198,7 @@
   </main>
 
   <!-- Load data first, then the rendering logic (order matters!) -->
-  <script src="js/team-data.js?v=roster-profiles1"></script>
-  <script src="js/member.js?v=roster-profiles1"></script>
+  <script src="js/team-data.js?v=theme-sync1"></script>
+  <script src="js/member.js?v=theme-sync1"></script>
 </body>
 </html>

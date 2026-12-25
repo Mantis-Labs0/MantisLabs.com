@@ -31,7 +31,78 @@
     });
   }
 
+  function initMemberThemeControls() {
+    const themeApi = window.MantisTheme;
+    if (!themeApi) return;
+
+    const themeBtn = document.getElementById("btn-theme");
+    const themeLabel = document.getElementById("val-theme");
+    const inkBtn = document.getElementById("btn-ink");
+    const inkLabel = document.getElementById("val-ink");
+    const paletteBtn = document.getElementById("btn-palette");
+    const paletteLabel = document.getElementById("val-palette");
+
+    const PALETTES = themeApi.PALETTES;
+    const STATIC_PALETTE_PROGRESS = 0.55;
+
+    let state = themeApi.loadState();
+
+    function applyAndSyncLabels() {
+      themeApi.applyRootClasses(state.isLight, state.lightInk);
+      themeApi.applyAccentTheme(state.palette, STATIC_PALETTE_PROGRESS, state.isLight, state.lightInk);
+      if (themeLabel) themeLabel.textContent = state.isLight ? "LIGHT" : "DARK";
+      if (inkLabel) inkLabel.textContent = state.lightInk;
+      if (paletteLabel) paletteLabel.textContent = state.palette;
+    }
+
+    applyAndSyncLabels();
+
+    if (themeBtn) {
+      themeBtn.addEventListener("click", () => {
+        const nextIsLight = !state.isLight;
+        themeApi.runThemeTransition({
+          originEl: themeBtn,
+          targetIsLight: nextIsLight,
+          applyUpdate: () => {
+            state.isLight = nextIsLight;
+            themeApi.saveState(state);
+            applyAndSyncLabels();
+          }
+        });
+      });
+    }
+
+    if (inkBtn) {
+      inkBtn.addEventListener("click", () => {
+        state.lightInk = state.lightInk === "EMERALD" ? "BLACK" : "EMERALD";
+        themeApi.saveState(state);
+        applyAndSyncLabels();
+      });
+    }
+
+    if (paletteBtn) {
+      paletteBtn.addEventListener("click", () => {
+        const idx = PALETTES.indexOf(state.palette);
+        state.palette = PALETTES[(idx + 1) % PALETTES.length];
+        themeApi.saveState(state);
+        applyAndSyncLabels();
+      });
+    }
+
+    // Stay synced across browser Back/Forward cache restores and other open tabs
+    window.addEventListener("storage", () => {
+      state = themeApi.loadState();
+      applyAndSyncLabels();
+    });
+
+    window.addEventListener("pageshow", () => {
+      state = themeApi.loadState();
+      applyAndSyncLabels();
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
+    initMemberThemeControls();
     const members = window.TEAM_MEMBERS || {};
 
     // Step 1: Parse the URL query string (e.g., "?id=raam")

@@ -71,6 +71,30 @@ html {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* ---------- Full-Screen Dark <-> Light Radial Spread View Transition ---------- */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+.theme-spread-fallback {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  will-change: clip-path, opacity;
+}
+
 body {
   background-color: var(--bg-void);
   color: var(--text-primary);
