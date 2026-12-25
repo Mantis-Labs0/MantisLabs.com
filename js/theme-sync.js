@@ -1,7 +1,8 @@
 /**
- * Mantis Labs Corp — Shared Theme, Palette & Radial Spread Transition Controller
+ * Mantis Labs Corp — Shared Theme, Palette & Gaussian Blur Scatter Roll Controller
  * Synchronizes Dark/Light mode, Light ink color (EMERALD/BLACK), and ASCII/HUD palette
- * across index.html and member.html via localStorage with View Transitions radial spread.
+ * across index.html and member.html via localStorage with a top-to-bottom Gaussian
+ * blur scatter wave transition.
  */
 
 (function () {
@@ -165,33 +166,32 @@
     );
   }
 
-  function getOriginCoords(originEl) {
-    const vw = window.innerWidth || document.documentElement.clientWidth || 1280;
-    const vh = window.innerHeight || document.documentElement.clientHeight || 800;
-    if (originEl && typeof originEl.getBoundingClientRect === "function") {
-      const rect = originEl.getBoundingClientRect();
-      if (rect.width > 0 || rect.height > 0) {
-        return {
-          x: rect.left + rect.width * 0.5,
-          y: rect.top + rect.height * 0.5,
-          vw,
-          vh
-        };
-      }
+  function removeBlurWave() {
+    const existing = document.getElementById("theme-blur-wave");
+    if (existing && existing.parentNode) {
+      existing.parentNode.removeChild(existing);
     }
-    return { x: vw * 0.5, y: vh * 0.5, vw, vh };
+  }
+
+  function createBlurWave(targetIsLight) {
+    removeBlurWave();
+    const wave = document.createElement("div");
+    wave.id = "theme-blur-wave";
+    wave.className = "theme-blur-wave " + (targetIsLight ? "to-light" : "to-dark");
+    wave.setAttribute("aria-hidden", "true");
+    document.body.appendChild(wave);
+    return wave;
   }
 
   /**
-   * Animates a full-screen radial spread originating from originEl using the
-   * View Transitions API, with a lightweight radial overlay fallback and
-   * reduced-motion / double-click safeguards.
+   * Animates a top-to-bottom Gaussian blur scatter wave across the entire viewport
+   * using the View Transitions API, with a frosted Gaussian blur curtain fallback
+   * and reduced-motion / double-click safeguards.
    */
   function runThemeTransition(opts) {
-    const originEl = opts && opts.originEl;
     const applyUpdate = opts && opts.applyUpdate;
     const afterDomUpdate = opts && opts.afterDomUpdate;
-    const targetIsLight = opts && opts.targetIsLight;
+    const targetIsLight = Boolean(opts && opts.targetIsLight);
 
     if (typeof applyUpdate !== "function") return;
     if (isTransitioning) return;
@@ -202,90 +202,94 @@
       return;
     }
 
-    const { x, y, vw, vh } = getOriginCoords(originEl);
-    const maxRadius = Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y));
+    const rootEl = document.documentElement;
+    const cleanup = () => {
+      if (rootEl && rootEl.classList) {
+        rootEl.classList.remove("theme-rolling");
+      }
+      removeBlurWave();
+      isTransitioning = false;
+    };
 
-    if (typeof document.startViewTransition === "function") {
+    if (typeof document.startViewTransition === "function" && document.body) {
       isTransitioning = true;
-      let safetyTimer = setTimeout(() => {
-        isTransitioning = false;
-      }, 900);
+      rootEl.classList.add("theme-rolling");
 
+      const safetyTimer = setTimeout(cleanup, 1100);
+
+      let waveEl = null;
       let transition;
       try {
         transition = document.startViewTransition(() => {
           applyUpdate();
+          waveEl = createBlurWave(targetIsLight);
         });
       } catch (_) {
         clearTimeout(safetyTimer);
-        isTransitioning = false;
+        cleanup();
         applyUpdate();
         if (typeof afterDomUpdate === "function") afterDomUpdate();
         return;
       }
 
-      transition.ready
-        .then(() => {
-          document.documentElement.animate(
-            {
-              clipPath: [
-                `circle(0px at ${x}px ${y}px)`,
-                `circle(${maxRadius}px at ${x}px ${y}px)`
-              ]
-            },
-            {
-              duration: 620,
-              easing: "cubic-bezier(0.22, 1, 0.36, 1)",
-              fill: "forwards",
-              pseudoElement: "::view-transition-new(root)"
-            }
-          );
-        })
-        .catch(() => {
-          // Safe ignore if transition is skipped or aborted
-        });
+      if (transition && transition.ready) {
+        transition.ready
+          .then(() => {
+            if (waveEl) waveEl.classList.add("is-captured");
+          })
+          .catch(() => {});
+      }
 
       transition.finished.finally(() => {
         clearTimeout(safetyTimer);
-        isTransitioning = false;
+        cleanup();
         if (typeof afterDomUpdate === "function") afterDomUpdate();
       });
       return;
     }
 
-    // Fallback for browsers without View Transitions API (e.g., older Firefox/Safari)
+    // Fallback for browsers without View Transitions API: live rolling Gaussian blur curtain
     isTransitioning = true;
-    applyUpdate();
-    if (typeof afterDomUpdate === "function") afterDomUpdate();
-
     if (document.body && typeof document.body.animate === "function") {
-      const veil = document.createElement("div");
-      veil.className = "theme-spread-fallback";
-      veil.setAttribute("aria-hidden", "true");
-      veil.style.background = targetIsLight ? "#f4f2ec" : "#0a0c0a";
-      document.body.appendChild(veil);
+      const wave = createBlurWave(targetIsLight);
+      wave.classList.add("is-fallback");
 
-      const anim = veil.animate(
+      let swapped = false;
+      const swapTimer = setTimeout(() => {
+        if (swapped) return;
+        swapped = true;
+        applyUpdate();
+        if (typeof afterDomUpdate === "function") afterDomUpdate();
+      }, 240);
+
+      const anim = wave.animate(
         [
-          { clipPath: `circle(0px at ${x}px ${y}px)`, opacity: 0.72 },
-          { clipPath: `circle(${maxRadius}px at ${x}px ${y}px)`, opacity: 0 }
+          { transform: "translate3d(0, -52vh, 0)", opacity: 0 },
+          { transform: "translate3d(0, -10vh, 0)", opacity: 0.96, offset: 0.16 },
+          { transform: "translate3d(0, 56vh, 0)", opacity: 0.90, offset: 0.68 },
+          { transform: "translate3d(0, 114vh, 0)", opacity: 0 }
         ],
         {
-          duration: 560,
+          duration: 760,
           easing: "cubic-bezier(0.22, 1, 0.36, 1)",
           fill: "forwards"
         }
       );
 
-      anim.onfinish = () => {
-        veil.remove();
-        isTransitioning = false;
+      const done = () => {
+        clearTimeout(swapTimer);
+        if (!swapped) {
+          swapped = true;
+          applyUpdate();
+          if (typeof afterDomUpdate === "function") afterDomUpdate();
+        }
+        cleanup();
       };
-      anim.oncancel = () => {
-        veil.remove();
-        isTransitioning = false;
-      };
+      anim.onfinish = done;
+      anim.oncancel = done;
     } else {
+      applyUpdate();
+      if (typeof afterDomUpdate === "function") afterDomUpdate();
       isTransitioning = false;
     }
   }

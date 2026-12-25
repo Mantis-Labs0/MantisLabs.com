@@ -58,7 +58,51 @@ html {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* ---------- Full-Screen Dark <-> Light Radial Spread View Transition ---------- */
+/* ---------- Full-Screen Dark <-> Light Top-to-Bottom Gaussian Blur Scatter Roll ---------- */
+
+@keyframes theme-old-gauss-out {
+  0% {
+    filter: blur(0px);
+    transform: scale(1);
+  }
+  100% {
+    filter: blur(16px);
+    transform: scale(1.014);
+  }
+}
+
+@keyframes theme-new-gauss-roll {
+  0% {
+    -webkit-mask-position: 0% 100%;
+    mask-position: 0% 100%;
+    filter: blur(16px);
+  }
+  58% {
+    filter: blur(5px);
+  }
+  100% {
+    -webkit-mask-position: 0% 0%;
+    mask-position: 0% 0%;
+    filter: blur(0px);
+  }
+}
+
+@keyframes theme-scatter-wave-roll {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -52vh, 0) scaleY(0.92);
+  }
+  14% {
+    opacity: 0.94;
+  }
+  78% {
+    opacity: 0.84;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 110vh, 0) scaleY(1.06);
+  }
+}
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
@@ -71,15 +115,109 @@ html {
 }
 
 ::view-transition-new(root) {
-  z-index: 9999;
+  z-index: 9998;
 }
 
-.theme-spread-fallback {
+html.theme-rolling::view-transition-old(root) {
+  animation: theme-old-gauss-out 780ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+html.theme-rolling::view-transition-new(root) {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 40%,
+    rgba(0, 0, 0, 0.92) 43%,
+    rgba(0, 0, 0, 0.66) 47%,
+    rgba(0, 0, 0, 0.28) 51%,
+    rgba(0, 0, 0, 0.06) 54%,
+    transparent 57%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 40%,
+    rgba(0, 0, 0, 0.92) 43%,
+    rgba(0, 0, 0, 0.66) 47%,
+    rgba(0, 0, 0, 0.28) 51%,
+    rgba(0, 0, 0, 0.06) 54%,
+    transparent 57%,
+    transparent 100%
+  );
+  -webkit-mask-size: 100% 260%;
+  mask-size: 100% 260%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  animation: theme-new-gauss-roll 780ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+::view-transition-group(theme-blur-wave) {
+  z-index: 10000;
+  animation: none;
+}
+
+::view-transition-old(theme-blur-wave) {
+  display: none;
+}
+
+::view-transition-new(theme-blur-wave) {
+  mix-blend-mode: normal;
+  animation: theme-scatter-wave-roll 780ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.theme-blur-wave {
   position: fixed;
-  inset: 0;
-  z-index: 9999;
+  top: 0;
+  left: -8vw;
+  width: 116vw;
+  height: 46vh;
+  z-index: 10000;
   pointer-events: none;
-  will-change: clip-path, opacity;
+  view-transition-name: theme-blur-wave;
+  filter: blur(26px);
+  will-change: transform, opacity;
+}
+
+.theme-blur-wave.to-light {
+  background:
+    radial-gradient(24% 48% at 14% 52%, rgba(244, 242, 236, 0.92), transparent 72%),
+    radial-gradient(22% 52% at 38% 44%, rgba(216, 238, 224, 0.86), transparent 70%),
+    radial-gradient(26% 46% at 64% 56%, rgba(244, 242, 236, 0.94), transparent 72%),
+    radial-gradient(24% 50% at 88% 48%, rgba(226, 240, 230, 0.88), transparent 72%),
+    linear-gradient(
+      to bottom,
+      rgba(244, 242, 236, 0) 0%,
+      rgba(244, 242, 236, 0.72) 45%,
+      rgba(244, 242, 236, 0.56) 62%,
+      rgba(244, 242, 236, 0) 100%
+    );
+}
+
+.theme-blur-wave.to-dark {
+  background:
+    radial-gradient(24% 48% at 16% 48%, rgba(10, 14, 11, 0.94), transparent 72%),
+    radial-gradient(24% 52% at 42% 54%, rgba(20, 68, 38, 0.72), transparent 70%),
+    radial-gradient(26% 46% at 68% 46%, rgba(10, 12, 10, 0.95), transparent 72%),
+    radial-gradient(24% 50% at 88% 52%, rgba(26, 78, 44, 0.64), transparent 72%),
+    linear-gradient(
+      to bottom,
+      rgba(10, 12, 10, 0) 0%,
+      rgba(10, 12, 10, 0.78) 45%,
+      rgba(10, 12, 10, 0.62) 62%,
+      rgba(10, 12, 10, 0) 100%
+    );
+}
+
+.theme-blur-wave.is-captured {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.theme-blur-wave.is-fallback {
+  view-transition-name: none;
+  backdrop-filter: blur(26px);
+  -webkit-backdrop-filter: blur(26px);
 }
 
 body {
