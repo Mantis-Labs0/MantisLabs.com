@@ -652,6 +652,7 @@ main#anatomy-scroll {
   padding-right: clamp(24px, 5vw, 76px);
   position: relative;
   contain: layout style;
+  overflow-x: clip;
 }
 
 .section-inner {
@@ -2378,5 +2379,85 @@ body.is-reloading main#anatomy-scroll {
   body.is-reloading .reload-toast,
   body.is-reloading main#anatomy-scroll {
     animation: none;
+  }
+}
+
+/* ==========================================================================
+   Scroll-Triggered Slanted Right-to-Left Diagonal Wipe Reveals
+   GPU-friendly clip-path + translate3d + opacity · Bidirectional & Repeatable
+   ========================================================================== */
+
+:where(html.wipe-ready) .wipe-reveal {
+  --wipe-delay: 0ms;
+  --wipe-shift: 24px;
+  opacity: 0;
+  transform: translate3d(var(--wipe-shift), 0, 0);
+  clip-path: polygon(118% -10%, 118% -10%, 104% 110%, 104% 110%);
+  will-change: clip-path, transform, opacity;
+  transition: none;
+}
+
+:where(html.wipe-ready) .wipe-reveal.is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  clip-path: polygon(-4% -10%, 118% -10%, 104% 110%, -18% 110%);
+  transition:
+    clip-path 0.64s cubic-bezier(0.22, 1, 0.36, 1) var(--wipe-delay),
+    transform 0.64s cubic-bezier(0.22, 1, 0.36, 1) var(--wipe-delay),
+    opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1) var(--wipe-delay);
+}
+
+/* Crisp staggered rhythm across heading -> copy -> grid/card siblings */
+.wipe-d0 { --wipe-delay: 0ms; }
+.wipe-d1 { --wipe-delay: 75ms; }
+.wipe-d2 { --wipe-delay: 150ms; }
+.wipe-d3 { --wipe-delay: 225ms; }
+.wipe-d4 { --wipe-delay: 300ms; }
+.wipe-d5 { --wipe-delay: 375ms; }
+
+/* Keep interactive card hover lifts instantaneous once revealed */
+:where(html.wipe-ready) .cap-item.wipe-reveal.is-revealed:hover,
+:where(html.wipe-ready) .project-card.wipe-reveal.is-revealed:hover {
+  transform: translate3d(0, -2px, 0);
+  transition: transform 180ms ease 0ms;
+}
+
+:where(html.wipe-ready) #abdomen .team-node.wipe-reveal.is-revealed:hover,
+:where(html.wipe-ready) #abdomen .team-node.wipe-reveal.is-revealed:focus-visible {
+  transform: translate3d(0, -2px, 0);
+  transition:
+    border-color 180ms ease 0ms,
+    background-color 180ms ease 0ms,
+    box-shadow 180ms ease 0ms,
+    transform 180ms ease 0ms;
+}
+
+@media (max-width: 768px) {
+  :where(html.wipe-ready) .wipe-reveal {
+    --wipe-shift: 16px;
+  }
+
+  :where(html.wipe-ready) .wipe-reveal.is-revealed {
+    transition:
+      clip-path 0.56s cubic-bezier(0.22, 1, 0.36, 1) var(--wipe-delay),
+      transform 0.56s cubic-bezier(0.22, 1, 0.36, 1) var(--wipe-delay),
+      opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1) var(--wipe-delay);
+  }
+
+  .wipe-d1 { --wipe-delay: 55ms; }
+  .wipe-d2 { --wipe-delay: 110ms; }
+  .wipe-d3 { --wipe-delay: 165ms; }
+  .wipe-d4 { --wipe-delay: 220ms; }
+  .wipe-d5 { --wipe-delay: 275ms; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(html.wipe-ready) .wipe-reveal,
+  :where(html.wipe-ready) .wipe-reveal.is-revealed {
+    opacity: 1;
+    transform: none;
+    clip-path: none;
+    will-change: auto;
+    transition: none;
   }
 }

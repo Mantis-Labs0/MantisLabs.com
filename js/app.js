@@ -375,6 +375,72 @@
     }, { passive: true });
   }
 
+  /**
+   * Bidirectional & repeatable slanted diagonal wipe reveal observer:
+   * - Reveals elements cleanly as they enter the viewport scrolling down OR up.
+   * - Resets elements instantaneously only once completely outside viewport (+40px buffer)
+   *   so there is zero edge flicker and every pass replays smoothly.
+   * - Preserves initially visible elements on first load / reload without hiding or flashing.
+   */
+  function initDiagonalWipeReveals() {
+    const nodes = Array.from(document.querySelectorAll(".wipe-reveal"));
+    if (nodes.length === 0) return;
+
+    const reducedMotion = Boolean(
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+    if (reducedMotion || typeof window.IntersectionObserver !== "function") {
+      nodes.forEach((node) => node.classList.add("is-revealed"));
+      return;
+    }
+
+    // Mark elements already inside the initial viewport BEFORE activating hidden wipe styles
+    const vh = window.innerHeight || document.documentElement.clientHeight || 900;
+    nodes.forEach((node) => {
+      const rect = node.getBoundingClientRect();
+      if (rect.bottom > 0 && rect.top < vh) {
+        node.classList.add("is-revealed");
+      }
+    });
+
+    document.documentElement.classList.add("wipe-ready");
+
+    // Reveal observer: fires smoothly once element enters inner viewport from top or bottom
+    const revealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-revealed");
+          }
+        });
+      },
+      {
+        threshold: 0.08,
+        rootMargin: "-4% 0px -6% 0px"
+      }
+    );
+
+    // Reset observer: cleanly un-reveals only once completely outside viewport + 40px hysteresis margin
+    const resetObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) {
+            entry.target.classList.remove("is-revealed");
+          }
+        });
+      },
+      {
+        threshold: 0,
+        rootMargin: "40px 0px 40px 0px"
+      }
+    );
+
+    nodes.forEach((node) => {
+      revealObserver.observe(node);
+      resetObserver.observe(node);
+    });
+  }
+
   document.addEventListener("DOMContentLoaded", async () => {
     const canvas = document.getElementById("ascii-canvas");
     const stagePlane = document.getElementById("stage-plane");
@@ -484,6 +550,9 @@
       } catch (_) {}
       requestAnimationFrame(() => document.body.classList.remove("skip-intro-fade"));
     }
+
+    // Initialize diagonal wipe reveals AFTER reload scroll restoration so visible items never flash
+    initDiagonalWipeReveals();
 
     if (enterSiteBtn) {
       enterSiteBtn.addEventListener("click", enterMainSite);
