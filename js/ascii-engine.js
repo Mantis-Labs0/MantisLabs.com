@@ -571,6 +571,8 @@
       this.onIntroReveal = options.onIntroReveal || function () { };
       this.onIntroDone = options.onIntroDone || function () { };
       this.onSplashLayout = options.onSplashLayout || function () { };
+      this.onMatrixMix = options.onMatrixMix || function () { };
+      this._lastMatrixMix = -1;
 
       this.offscreen = document.createElement("canvas");
       this.offCtx = this.offscreen.getContext("2d", { willReadFrequently: true });
@@ -798,9 +800,11 @@
       }
 
       this.usingMobileVerticalImages = Boolean(
-        isPortraitMobile && Array.isArray(this.mobileImagesData) && this.mobileImagesData.length === 5
+        isPortraitMobile && Array.isArray(this.mobileImagesData) && this.mobileImagesData.length >= 4
       );
-      const sourceList = this.usingMobileVerticalImages ? this.mobileImagesData : this.desktopImagesData;
+      const rawSourceList = this.usingMobileVerticalImages ? this.mobileImagesData : this.desktopImagesData;
+      // Only decode the first 4 anatomical specimens (00..03); section 04 dissolves into Matrix droplets
+      const sourceList = rawSourceList.slice(0, 4);
       this.imagesData = sourceList;
 
       const promises = sourceList.map((item) => {
@@ -1102,13 +1106,33 @@
       return mask[gy * G + gx] === 1;
     }
 
+    createMatrixDissolveFrame(geom) {
+      return {
+        meta: {
+          id: "matrix_field",
+          index: 4,
+          title: "04 // MATRIX TELEMETRY"
+        },
+        cols: geom.cols,
+        rows: geom.rows,
+        cellW: geom.cellW,
+        cellH: geom.cellH,
+        particles: [],
+        fgMask: null,
+        isMatrixDissolve: true
+      };
+    }
+
     /**
      * Uploads one static GPU VBO + VAO for an adjacent specimen pair (pairIdx <-> pairIdx+1).
-     * Zero per-frame buffer uploads or CPU particle loops!
+     * When frameB is the final Matrix stage (isMatrixDissolve), Thorax particles cascade
+     * downward into vertical matrix droplet streams and dissolve cleanly into the live Matrix BG.
      */
     buildWebGLPairBufferAt(pairIdx) {
       const gl = this.gl;
-      if (!gl || !this.frames[pairIdx] || !this.frames[pairIdx + 1]) return;
+      const frameA = this.frames[pairIdx];
+      const frameB = this.frames[pairIdx + 1];
+      if (!gl || !frameA || !frameB) return;
 
       const existing = this.pairBuffers[pairIdx];
       if (existing) {
@@ -1118,10 +1142,87 @@
 
       const floatsPerInstance = 20;
       const stride = floatsPerInstance * 4;
-      const listA = this.frames[pairIdx].particles;
-      const listB = this.frames[pairIdx + 1].particles;
+      const listA = frameA.particles;
+
+      if (frameB.isMatrixDissolve) {
+        const lenA = listA.length;
+        if (lenA === 0) return;
+
+        const colPitch = this.isMobile ? 18 : 14;
+        const data = new Float32Array(lenA * floatsPerInstance);
+        let o = 0;
+
+        for (let i = 0; i < lenA; i++) {
+          const pA = listA[i];
+          const h1 = deterministicHash(i * 5 + 11);
+          const h2 = deterministicHash(i * 5 + 23);
+          const h3 = deterministicHash(i * 5 + 37);
+
+          // Align particles gently into vertical matrix rain columns as they shower downward
+          const snappedX = Math.round(pA.x / colPitch) * colPitch;
+          const dropX = pA.x * 0.25 + snappedX * 0.75 + (h1 - 0.5) * 18;
+          const dropY = pA.y + 110 + h2 * Math.max(240, this.vh * 0.48);
+          const dropZ = pA.z + (h3 - 0.5) * 280;
+          const dropletGlyph = RAMP_COUNT + Math.floor(h1 * SCRAMBLE_COUNT);
+
+          // loc 0: aPosA (3)
+          data[o++] = pA.x;
+          data[o++] = pA.y;
+          data[o++] = pA.z;
+          // loc 1: aPosB (3) — falling matrix droplet destination
+          data[o++] = dropX;
+          data[o++] = dropY;
+          data[o++] = dropZ;
+          // loc 2: aMetaA (3)
+          data[o++] = pA.glyphIdx;
+          data[o++] = pA.shade;
+          data[o++] = pA.green;
+          // loc 3: aMetaB (3) — bright cascading matrix droplet glyph
+          data[o++] = dropletGlyph;
+          data[o++] = Math.min(1.0, pA.shade * 0.85 + 0.15);
+          data[o++] = 1.0;
+          // loc 4: aSwirl (4) — softened swirl so rain falls smoothly downward
+          data[o++] = Math.PI * 0.5 + (h1 - 0.5) * 0.65;
+          data[o++] = 0.22 + h2 * 0.48;
+          data[o++] = pA.swirlDir;
+          data[o++] = pA.zBurst * 0.32;
+          // loc 5: aExtra (4) — fadeMode = -1.0 dissolves all thorax particles cleanly to 0
+          data[o++] = (h3 - 0.5) * 320;
+          data[o++] = -1.0;
+          data[o++] = pA.scrambleSeed;
+          data[o++] = 1.0;
+        }
+
+        const vao = gl.createVertexArray();
+        const vbo = gl.createBuffer();
+        gl.bindVertexArray(vao);
+        gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+        gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+
+        const attribs = [
+          [0, 3, 0],
+          [1, 3, 12],
+          [2, 3, 24],
+          [3, 3, 36],
+          [4, 4, 48],
+          [5, 4, 64]
+        ];
+        for (const [loc, size, offset] of attribs) {
+          gl.enableVertexAttribArray(loc);
+          gl.vertexAttribPointer(loc, size, gl.FLOAT, false, stride, offset);
+          gl.vertexAttribDivisor(loc, 1);
+        }
+
+        gl.disableVertexAttribArray(6);
+        gl.bindVertexArray(null);
+        this.pairBuffers[pairIdx] = { vao, vbo, count: lenA, lenA, lenB: 0, isMatrixDissolve: true };
+        return;
+      }
+
+      const listB = frameB.particles;
       const lenA = listA.length;
       const lenB = listB.length;
+      if (lenA === 0 || lenB === 0) return;
       const count = Math.max(lenA, lenB);
 
       const data = new Float32Array(count * floatsPerInstance);
@@ -1333,9 +1434,13 @@
       const targetIdx = clamp(rawIdx, 0, this.frames.length - 1);
       this.splashTargetIndex = targetIdx;
 
-      const listB = this.frames[targetIdx].particles;
+      const targetFrame = this.frames[targetIdx];
+      const isDissolveTarget = Boolean(targetFrame && targetFrame.isMatrixDissolve);
+      const listB = (!isDissolveTarget && targetFrame && targetFrame.particles.length > 0)
+        ? targetFrame.particles
+        : listA;
       const lenA = listA.length;
-      const lenB = listB.length;
+      const lenB = isDissolveTarget ? 0 : listB.length;
       const count = Math.max(lenA, lenB);
 
       const floatsPerInstance = 24;
@@ -1345,13 +1450,13 @@
 
       for (let i = 0; i < count; i++) {
         const pA = i < lenA ? listA[i] : listA[i % lenA];
-        const pB = i < lenB ? listB[i] : listB[i % lenB];
-        const fadeMode = i >= lenA ? 1.0 : i >= lenB ? -1.0 : 0.0;
+        const pB = isDissolveTarget ? pA : (i < lenB ? listB[i] : listB[i % lenB]);
+        const fadeMode = isDissolveTarget ? -1.0 : (i >= lenA ? 1.0 : i >= lenB ? -1.0 : 0.0);
 
         // loc 0: aPosA (3)
         data[o++] = pA.x; data[o++] = pA.y; data[o++] = pA.z;
         // loc 1: aPosB (3)
-        data[o++] = pB.x; data[o++] = pB.y; data[o++] = pB.z;
+        data[o++] = pB.x; data[o++] = isDissolveTarget ? (pA.y + 220) : pB.y; data[o++] = pB.z;
         // loc 2: aMetaA (3)
         data[o++] = pA.glyphIdx; data[o++] = pA.shade; data[o++] = pA.green;
         // loc 3: aMetaB (3)
@@ -1426,7 +1531,8 @@
 
       const geom = this.getGridGeometry();
       this.geom = geom;
-      const total = this.decodedImages.length;
+      const imageCount = this.decodedImages.length;
+      const total = imageCount > 0 ? imageCount + 1 : 0; // 4 mantis specimens + 1 matrix droplet stage
 
       if (this.useWebGL && this.gl) {
         for (const pb of this.pairBuffers) {
@@ -1445,12 +1551,15 @@
         return;
       }
 
-      const priorityIdx = clamp(Math.round(this.targetProgress), 0, total - 1);
-      const neighborIdx = priorityIdx < total - 1 ? priorityIdx + 1 : Math.max(0, priorityIdx - 1);
+      // Pre-populate the final synthetic Matrix Droplets stage (index 4)
+      this.frames[imageCount] = this.createMatrixDissolveFrame(geom);
+
+      const priorityIdx = clamp(Math.round(this.targetProgress), 0, imageCount - 1);
+      const neighborIdx = priorityIdx < imageCount - 1 ? priorityIdx + 1 : Math.max(0, priorityIdx - 1);
 
       const order = [priorityIdx];
       if (neighborIdx !== priorityIdx) order.push(neighborIdx);
-      for (let i = 0; i < total; i++) {
+      for (let i = 0; i < imageCount; i++) {
         if (!order.includes(i)) order.push(i);
       }
 
@@ -1467,7 +1576,7 @@
       // Build immediate visible target first
       sampleAt(order[0]);
       if (this.useWebGL && this.gl && this.introPhase !== "done") {
-        this.buildWebGLSplashBuffer(geom, priorityIdx);
+        this.buildWebGLSplashBuffer(geom, clamp(Math.round(this.targetProgress), 0, total - 1));
         this.dirty = true;
         this.render(performance.now());
       } else if (order.length > 1) {
@@ -1497,6 +1606,9 @@
       const geom = this.getGridGeometry();
       this.geom = geom;
       this.frames = this.decodedImages.map((entry) => this.sampleImageToFrame(entry.img, entry.meta, geom));
+      if (this.frames.length > 0) {
+        this.frames.push(this.createMatrixDissolveFrame(geom));
+      }
       if (this.useWebGL) {
         this.buildWebGLAtlas(geom);
         this.buildWebGLPairBuffers();
@@ -1925,6 +2037,15 @@
       const colorProgress = clamp(clamped / maxIdx, 0, 1);
       const scatterScale = this.scatterMode === "HIGH" ? 1.0 : 0.42;
 
+      // Sync final-section Matrix Droplets background opacity smoothly at 120Hz
+      const dissolveStart = Math.max(0, maxIdx - 1);
+      const rawMatrixMix = clamp((clamped - (dissolveStart + 0.12)) / 0.72, 0, 1);
+      const matrixMix = rawMatrixMix * rawMatrixMix * (3 - 2 * rawMatrixMix);
+      if (Math.abs(matrixMix - this._lastMatrixMix) > 0.002) {
+        this._lastMatrixMix = matrixMix;
+        this.onMatrixMix(matrixMix);
+      }
+
       let activeCount = 0;
 
       let activePair = this.pairBuffers[pairIdx];
@@ -1951,39 +2072,42 @@
         activeCount = drawT === 0 ? pb.lenA : drawT === 1 ? pb.lenB : pb.count;
 
         gl.clear(gl.COLOR_BUFFER_BIT);
-        gl.useProgram(this.program);
-        gl.activeTexture(gl.TEXTURE0);
-        gl.bindTexture(gl.TEXTURE_2D, this.atlasTexture);
+        // Skip GPU draw call completely once Thorax has fully dissolved into the Matrix BG
+        if (!(pb.isMatrixDissolve && drawT >= 0.999)) {
+          gl.useProgram(this.program);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, this.atlasTexture);
 
-        gl.uniform2f(u.uViewport, this.vw, this.vh);
-        gl.uniform2f(u.uTileSize, this.tileCssW, this.tileCssH);
-        gl.uniform1f(u.uT, drawT);
-        gl.uniform1f(u.uDispersal, dispersal);
-        gl.uniform1f(u.uScatterScale, scatterScale);
-        gl.uniform1f(u.uColorProgress, colorProgress);
-        gl.uniform1i(u.uPaletteMode, PALETTE_ID[this.paletteMode] ?? 0);
-        gl.uniform1i(u.uLightMode, this.lightMode ? 1 : 0);
-        gl.uniform1f(u.uIntroMix, 0.0);
-        gl.uniform2f(u.uTilt, reloadTiltX, reloadTiltY);
-        gl.vertexAttrib4f(6, 0.0, 0.0, 0.0, 0.0);
-        gl.uniform2f(u.uCursorPx, this.cursorX, this.cursorY);
-        gl.uniform2f(u.uCursorVel, this.cursorVelX, this.cursorVelY);
-        gl.uniform1f(u.uCursorEnergy, this.cursorEnergy);
-        gl.uniform1f(u.uCursorRadius, clamp(Math.min(this.vw, this.vh) * 0.095, 58, 105));
-        gl.uniform1f(u.uCursorActive, this.cursorActive);
-        gl.uniform1f(u.uScrambleTick, Math.floor(now * 0.021));
+          gl.uniform2f(u.uViewport, this.vw, this.vh);
+          gl.uniform2f(u.uTileSize, this.tileCssW, this.tileCssH);
+          gl.uniform1f(u.uT, drawT);
+          gl.uniform1f(u.uDispersal, pb.isMatrixDissolve ? dispersal * 0.65 : dispersal);
+          gl.uniform1f(u.uScatterScale, scatterScale);
+          gl.uniform1f(u.uColorProgress, colorProgress);
+          gl.uniform1i(u.uPaletteMode, PALETTE_ID[this.paletteMode] ?? 0);
+          gl.uniform1i(u.uLightMode, this.lightMode ? 1 : 0);
+          gl.uniform1f(u.uIntroMix, 0.0);
+          gl.uniform2f(u.uTilt, reloadTiltX, reloadTiltY);
+          gl.vertexAttrib4f(6, 0.0, 0.0, 0.0, 0.0);
+          gl.uniform2f(u.uCursorPx, this.cursorX, this.cursorY);
+          gl.uniform2f(u.uCursorVel, this.cursorVelX, this.cursorVelY);
+          gl.uniform1f(u.uCursorEnergy, this.cursorEnergy);
+          gl.uniform1f(u.uCursorRadius, clamp(Math.min(this.vw, this.vh) * 0.095, 58, 105));
+          gl.uniform1f(u.uCursorActive, this.cursorActive);
+          gl.uniform1f(u.uScrambleTick, Math.floor(now * 0.021));
 
-        gl.bindVertexArray(pb.vao);
-        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pb.count);
-        gl.bindVertexArray(null);
+          gl.bindVertexArray(pb.vao);
+          gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pb.count);
+          gl.bindVertexArray(null);
+        }
       } else if (this.ctx2d) {
         // Minimal Canvas2D fallback if WebGL2 is disabled in browser settings
         const ctx = this.ctx2d;
         const frame = this.frames[Math.round(clamped)] || this.frames.find(Boolean);
-        if (frame) {
+        ctx.fillStyle = this.lightMode ? "#f4f2ec" : "#0a0c0a";
+        ctx.fillRect(0, 0, this.vw, this.vh);
+        if (frame && !frame.isMatrixDissolve && frame.particles.length > 0) {
           activeCount = frame.particles.length;
-          ctx.fillStyle = this.lightMode ? "#f4f2ec" : "#0a0c0a";
-          ctx.fillRect(0, 0, this.vw, this.vh);
           ctx.font = `600 ${Math.max(7, Math.round(frame.cellH))}px "JetBrains Mono", monospace`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";

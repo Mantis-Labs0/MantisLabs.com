@@ -39,9 +39,16 @@
   }
 
   class MantisSplashMatrix {
-    constructor(canvas) {
+    constructor(canvas, options) {
+      const opts = options || {};
       this.canvas = canvas;
       this.ctx = canvas.getContext("2d", { alpha: true });
+      this.mode = opts.mode || "splash"; // "splash" (with mantis cutout) | "background" (full-screen droplets)
+      this.lightMode = Boolean(opts.lightMode);
+      this.paletteMode = opts.paletteMode || "MONO→GOLD→GREEN";
+      this.paused = Boolean(opts.startPaused);
+      this.visibilityMix = this.paused ? 0 : 1;
+      this._needsResize = false;
 
       this.vw = window.innerWidth;
       this.vh = window.innerHeight;
@@ -71,8 +78,8 @@
       this.splashLayout = null;
 
       // Smooth intensity sync with 10-line loader (0.78 -> 1.0)
-      this.targetIntensity = 0.78;
-      this.intensity = 0.78;
+      this.targetIntensity = this.mode === "background" ? 1.0 : 0.78;
+      this.intensity = this.targetIntensity;
 
       // Subtle desktop pointer resonance in the dark flanks
       this.pointerX = -9999;
@@ -95,11 +102,15 @@
 
       this.resize();
       this.bindEvents();
-      this.start();
+      if (!this.paused) {
+        this.start();
+      } else {
+        this.canvas.style.opacity = "0";
+      }
 
-      if (this.reducedMotion && document.fonts && document.fonts.ready) {
+      if (this.reducedMotion && !this.paused && document.fonts && document.fonts.ready) {
         document.fonts.ready.then(() => {
-          if (!this.stopped) this.renderFrame(0);
+          if (!this.stopped && !this.paused) this.renderFrame(0);
         });
       }
     }
@@ -127,6 +138,10 @@
       clearTimeout(this._resizeTimer);
       this._resizeTimer = setTimeout(() => {
         if (this.stopped) return;
+        if (this.paused) {
+          this._needsResize = true;
+          return;
+        }
         this.resize();
         if (this.reducedMotion) this.renderFrame(0);
       }, 150);
@@ -139,9 +154,64 @@
           cancelAnimationFrame(this._rafId);
           this._rafId = null;
         }
-      } else if (!this.reducedMotion && !this._rafId) {
+      } else if (!this.paused && !this.reducedMotion && !this._rafId) {
         this.lastNow = performance.now();
         this.start();
+      }
+    }
+
+    setLightMode(isLight) {
+      const next = Boolean(isLight);
+      if (next === this.lightMode) return;
+      this.lightMode = next;
+      if (this.mode === "background") {
+        this.buildLatticeCache();
+        if (!this.paused) {
+          const maxOp = this.lightMode ? 0.42 : 0.62;
+          this.canvas.style.opacity = (this.visibilityMix * maxOp).toFixed(3);
+          this.renderFrame(0);
+        }
+      }
+    }
+
+    setPaletteMode(mode) {
+      if (!mode || mode === this.paletteMode) return;
+      this.paletteMode = mode;
+      if (this.mode === "background") {
+        this.buildLatticeCache();
+        if (!this.paused) this.renderFrame(0);
+      }
+    }
+
+    setVisibility(mix) {
+      if (this.stopped || this.mode !== "background") return;
+      const m = clamp(mix, 0, 1);
+      this.visibilityMix = m;
+      const maxOp = this.lightMode ? 0.42 : 0.62;
+      this.canvas.style.opacity = (m * maxOp).toFixed(3);
+
+      if (m <= 0.004) {
+        if (!this.paused) {
+          this.paused = true;
+          if (this._rafId) {
+            cancelAnimationFrame(this._rafId);
+            this._rafId = null;
+          }
+        }
+        return;
+      }
+
+      if (this.paused) {
+        this.paused = false;
+        if (this._needsResize) {
+          this._needsResize = false;
+          this.resize();
+        }
+        if (this.reducedMotion) {
+          this.renderFrame(0);
+        } else {
+          this.start();
+        }
       }
     }
 
@@ -191,7 +261,9 @@
 
       this.buildLatticeCache();
       this.initStreams();
-      this.buildSilhouetteMask();
+      if (this.mode !== "background") {
+        this.buildSilhouetteMask();
+      }
     }
 
     /**
@@ -228,9 +300,12 @@
           if (mask <= 0.02) continue;
 
           const isMacroNode = (c % 6 === 2) && (r % 5 === 1);
+          const isMono = this.mode === "background" && this.paletteMode === "MONO";
           if (isMacroNode) {
-            const a = 0.42 * mask;
-            lctx.strokeStyle = `rgba(110, 231, 183, ${a.toFixed(4)})`;
+            const a = (this.lightMode ? 0.24 : 0.42) * mask;
+            lctx.strokeStyle = this.lightMode
+              ? (isMono ? `rgba(34, 38, 34, ${a.toFixed(4)})` : `rgba(6, 95, 70, ${a.toFixed(4)})`)
+              : (isMono ? `rgba(216, 224, 216, ${a.toFixed(4)})` : `rgba(110, 231, 183, ${a.toFixed(4)})`);
             lctx.lineWidth = 0.9;
             lctx.beginPath();
             lctx.moveTo(x - 3.6, y);
@@ -239,8 +314,10 @@
             lctx.lineTo(x, y + 3.6);
             lctx.stroke();
           } else {
-            const a = 0.26 * mask;
-            lctx.fillStyle = `rgba(16, 185, 129, ${a.toFixed(4)})`;
+            const a = (this.lightMode ? 0.16 : 0.26) * mask;
+            lctx.fillStyle = this.lightMode
+              ? (isMono ? `rgba(48, 52, 48, ${a.toFixed(4)})` : `rgba(4, 120, 87, ${a.toFixed(4)})`)
+              : (isMono ? `rgba(156, 163, 156, ${a.toFixed(4)})` : `rgba(16, 185, 129, ${a.toFixed(4)})`);
             lctx.beginPath();
             lctx.arc(x, y, 1.05, 0, Math.PI * 2);
             lctx.fill();
@@ -531,11 +608,34 @@
           alpha = Math.min(1.0, alpha * hEdge * vEdge * radial * this.intensity);
           if (alpha < 0.02) continue;
 
-          // Exact splash mantis palette: luminous emerald exoskeleton + compound-eye amber-gold
+          // Palette & theme-aware droplet colors (matching splash page emerald + amber accents)
           const nearEyeBand = ny > 0.22 && ny < 0.64;
-          const useAmber = s.isAmber || (isHead && nearEyeBand && s.isMid && (s.col % 9 === 0));
+          const isMono = this.mode === "background" && this.paletteMode === "MONO";
+          const useAmber = !isMono && (s.isAmber || (isHead && nearEyeBand && s.isMid && (s.col % 9 === 0)));
 
-          if (useAmber && (isHead || normTrail > 0.62)) {
+          if (this.mode === "background" && this.lightMode) {
+            if (isMono) {
+              if (isHead) ctx.fillStyle = `rgba(18, 22, 18, ${alpha.toFixed(4)})`;
+              else if (normTrail > 0.55) ctx.fillStyle = `rgba(56, 62, 56, ${(alpha * 0.85).toFixed(4)})`;
+              else ctx.fillStyle = `rgba(98, 104, 98, ${(alpha * 0.72).toFixed(4)})`;
+            } else if (useAmber && (isHead || normTrail > 0.62)) {
+              ctx.fillStyle = isHead
+                ? `rgba(146, 64, 14, ${alpha.toFixed(4)})`
+                : `rgba(180, 83, 9, ${(alpha * 0.82).toFixed(4)})`;
+            } else if (isHead) {
+              ctx.fillStyle = s.isMid
+                ? `rgba(5, 78, 59, ${alpha.toFixed(4)})`
+                : `rgba(4, 120, 87, ${alpha.toFixed(4)})`;
+            } else if (normTrail > 0.55) {
+              ctx.fillStyle = `rgba(6, 95, 70, ${(alpha * 0.86).toFixed(4)})`;
+            } else {
+              ctx.fillStyle = `rgba(16, 122, 84, ${(alpha * 0.72).toFixed(4)})`;
+            }
+          } else if (isMono) {
+            if (isHead) ctx.fillStyle = `rgba(244, 248, 244, ${alpha.toFixed(4)})`;
+            else if (normTrail > 0.55) ctx.fillStyle = `rgba(176, 184, 176, ${(alpha * 0.88).toFixed(4)})`;
+            else ctx.fillStyle = `rgba(104, 112, 104, ${(alpha * 0.76).toFixed(4)})`;
+          } else if (useAmber && (isHead || normTrail > 0.62)) {
             if (isHead) {
               ctx.fillStyle = `rgba(255, 218, 138, ${alpha.toFixed(4)})`;
             } else {
@@ -555,12 +655,14 @@
         }
       }
 
-      // 3. Apply feathered mantis silhouette cutout so matrix truly lives in the BG
-      ctx.save();
-      ctx.globalCompositeOperation = "destination-out";
-      ctx.globalAlpha = this.hasPixelMask ? 0.96 : 0.90;
-      ctx.drawImage(this.maskCanvas, 0, 0, vw, vh);
-      ctx.restore();
+      // 3. Apply feathered mantis silhouette cutout in splash mode only
+      if (this.mode !== "background") {
+        ctx.save();
+        ctx.globalCompositeOperation = "destination-out";
+        ctx.globalAlpha = this.hasPixelMask ? 0.96 : 0.90;
+        ctx.drawImage(this.maskCanvas, 0, 0, vw, vh);
+        ctx.restore();
+      }
     }
 
     dismiss() {

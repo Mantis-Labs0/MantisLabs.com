@@ -16,8 +16,8 @@
     href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,500;1,600;1,700&display=swap"
     rel="stylesheet"
   />
-  <link rel="stylesheet" href="css/styles.css?v=mobile1" />
-  <script src="js/theme-sync.js?v=mobile1"></script>
+  <link rel="stylesheet" href="css/styles.css?v=matrix1" />
+  <script src="js/theme-sync.js?v=matrix1"></script>
 </head>
 <body class="is-intro">
   <!-- Fixed 3D Perspective Stage & High-DPI ASCII Canvas -->
@@ -29,6 +29,9 @@
 
   <!-- Faint Optical Matrix Background for Splash Screen (fades out on Enter) -->
   <canvas id="splash-matrix-bg" class="splash-matrix-bg" aria-hidden="true"></canvas>
+
+  <!-- Full-Screen Matrix Droplets Background for Final Section (fades in as Thorax dissolves) -->
+  <canvas id="abdomen-matrix-bg" class="abdomen-matrix-bg" aria-hidden="true"></canvas>
 
   <!-- Reload Optical Scan-Sweep & Status Chip (plays briefly on page refresh) -->
   <div id="reload-scan" class="reload-scan" aria-hidden="true"></div>
@@ -117,8 +120,8 @@
       <span class="dot-label">03 // THORAX &amp; WINGS</span>
       <span class="dot-node"></span>
     </a>
-    <a class="jump-dot" href="#abdomen" aria-label="04 Abdomen and Team">
-      <span class="dot-label">04 // ABDOMEN &amp; TEAM</span>
+    <a class="jump-dot" href="#abdomen" aria-label="04 Core Team and Matrix">
+      <span class="dot-label">04 // TEAM &amp; MATRIX</span>
       <span class="dot-node"></span>
     </a>
   </nav>
@@ -481,9 +484,9 @@
   </main>
 
   <!-- On-Demand Orientation Asset Loader + WebGL2 120 FPS Engine + UI Controller -->
-  <script src="js/asset-loader.js?v=mobile1"></script>
-  <script src="js/ascii-engine.js?v=mobile1"></script>
-  <script src="js/splash-matrix.js?v=mobile1"></script>
-  <script src="js/app.js?v=mobile1"></script>
+  <script src="js/asset-loader.js?v=matrix1"></script>
+  <script src="js/ascii-engine.js?v=matrix1"></script>
+  <script src="js/splash-matrix.js?v=matrix1"></script>
+  <script src="js/app.js?v=matrix1"></script>
 </body>
 </html>

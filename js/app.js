@@ -528,6 +528,8 @@
       !hasEnteredSession && splashMatrixBgCanvas && window.MantisSplashMatrix
         ? new window.MantisSplashMatrix(splashMatrixBgCanvas)
         : null;
+    const abdomenMatrixBgCanvas = document.getElementById("abdomen-matrix-bg");
+    let abdomenMatrixBg = null;
     const splashMatrix = document.getElementById("splash-matrix");
     const splashMatrixLines = splashMatrix ? Array.from(splashMatrix.querySelectorAll(".matrix-line")) : [];
     const splashPctEl = document.getElementById("splash-pct");
@@ -666,6 +668,15 @@
     syncThemeClasses();
     applyAccentTheme(PALETTES[paletteIdx], 0, isLightMode, lightInk);
 
+    if (abdomenMatrixBgCanvas && window.MantisSplashMatrix) {
+      abdomenMatrixBg = new window.MantisSplashMatrix(abdomenMatrixBgCanvas, {
+        mode: "background",
+        startPaused: true,
+        lightMode: isLightMode,
+        paletteMode: PALETTES[paletteIdx]
+      });
+    }
+
     const engine = new window.MantisAsciiEngine({
       canvas,
       stagePlane,
@@ -676,6 +687,9 @@
       skipSplash: hasEnteredSession,
       lightMode: isLightMode,
       paletteMode: PALETTES[paletteIdx],
+      onMatrixMix: (mix) => {
+        if (abdomenMatrixBg) abdomenMatrixBg.setVisibility(mix);
+      },
       onReady: () => {
         engineReady = true;
         if (!hasEnteredSession && filledLines >= 9) {
@@ -787,6 +801,10 @@
       syncThemeClasses();
       engine.setLightMode(isLightMode);
       engine.setPaletteMode(PALETTES[paletteIdx]);
+      if (abdomenMatrixBg) {
+        abdomenMatrixBg.setLightMode(isLightMode);
+        abdomenMatrixBg.setPaletteMode(PALETTES[paletteIdx]);
+      }
       lastAccentProgress = -1;
       const ratio = Math.min(1, Math.max(0, engine.currentProgress / Math.max(1, engine.frames.length - 1)));
       applyAccentTheme(PALETTES[paletteIdx], ratio, isLightMode, lightInk);
@@ -805,6 +823,7 @@
           persistThemeState();
           syncThemeClasses();
           engine.setLightMode(isLightMode);
+          if (abdomenMatrixBg) abdomenMatrixBg.setLightMode(isLightMode);
           lastAccentProgress = -1;
           const ratio = Math.min(1, Math.max(0, engine.currentProgress / Math.max(1, engine.frames.length - 1)));
           applyAccentTheme(PALETTES[paletteIdx], ratio, isLightMode, lightInk);
@@ -841,6 +860,7 @@
         persistThemeState();
         paletteLabel.textContent = mode;
         engine.setPaletteMode(mode);
+        if (abdomenMatrixBg) abdomenMatrixBg.setPaletteMode(mode);
         lastAccentProgress = -1;
         const ratio = Math.min(1, Math.max(0, engine.currentProgress / Math.max(1, engine.frames.length - 1)));
         applyAccentTheme(mode, ratio, isLightMode, lightInk);
