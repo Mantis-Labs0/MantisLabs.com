@@ -45,8 +45,9 @@
 
       this.vw = window.innerWidth;
       this.vh = window.innerHeight;
-      this.isMobile = this.vw < 640;
-      this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2);
+      this.isMobile = this.vw <= 768;
+      this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.0 : 1.75);
+      this._frameAccum = 0;
 
       this.reducedMotion = Boolean(
         window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -170,18 +171,18 @@
     resize() {
       this.vw = window.innerWidth;
       this.vh = window.innerHeight;
-      this.isMobile = this.vw < 640;
-      const isTablet = this.vw >= 640 && this.vw < 1024;
-      this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.5 : 2);
+      this.isMobile = this.vw <= 768;
+      const isTablet = this.vw > 768 && this.vw < 1024;
+      this.dpr = Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.0 : 1.75);
 
       this.canvas.width = Math.max(1, Math.floor(this.vw * this.dpr));
       this.canvas.height = Math.max(1, Math.floor(this.vh * this.dpr));
       this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
-      // Tight, dense monospace grid for rich Matrix coverage (~3x glyph density)
-      this.cellW = this.isMobile ? 12 : isTablet ? 13 : 14;
-      this.cellH = this.isMobile ? 15 : isTablet ? 16 : 17;
-      this.fontSize = this.isMobile ? 10.5 : isTablet ? 11.5 : 12.5;
+      // Balanced density on mobile (75% less Canvas2D fillText overhead) while keeping lush desktop matrix
+      this.cellW = this.isMobile ? 18 : isTablet ? 14 : 14;
+      this.cellH = this.isMobile ? 22 : isTablet ? 16 : 17;
+      this.fontSize = this.isMobile ? 11 : isTablet ? 11.5 : 12.5;
 
       this.cols = Math.max(12, Math.floor(this.vw / this.cellW));
       this.rows = Math.max(12, Math.floor(this.vh / this.cellH));
@@ -392,8 +393,8 @@
           mutateRate: 1.1 + h2 * 1.6
         });
 
-        // Add a second staggered stream in ~48% of columns for lush, continuous Matrix rain
-        if (h3 > 0.52) {
+        // Add a second staggered stream on desktop/tablet; skip on mobile to keep splash CPU minimal
+        if (!this.isMobile && h3 > 0.52) {
           const trail2 = Math.floor(12 + h4 * 12);
           const y1 = ((y0 + totalCycle * 0.52 + trail) % totalCycle) - trail;
           this.streams.push({
@@ -424,7 +425,15 @@
         if (this.stopped) return;
         const dt = clamp((now - this.lastNow) * 0.001, 0.001, 0.05);
         this.lastNow = now;
-        this.renderFrame(dt);
+        if (this.isMobile) {
+          this._frameAccum += dt;
+          if (this._frameAccum >= 0.032) {
+            this.renderFrame(this._frameAccum);
+            this._frameAccum = 0;
+          }
+        } else {
+          this.renderFrame(dt);
+        }
         this._rafId = requestAnimationFrame(loop);
       };
       this._rafId = requestAnimationFrame(loop);

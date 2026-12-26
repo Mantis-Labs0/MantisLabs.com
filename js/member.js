@@ -116,8 +116,13 @@
       return;
     }
 
+    const vh = window.innerHeight || document.documentElement.clientHeight || 900;
     targets.forEach((node, idx) => {
       node.classList.add("member-reveal", `m-d${Math.min(4, idx % 5)}`);
+      const rect = node.getBoundingClientRect();
+      if (rect.top < vh + 120 && rect.bottom > -80) {
+        node.classList.add("is-revealed");
+      }
     });
 
     document.documentElement.classList.add("member-wipe-ready");
@@ -133,12 +138,14 @@
       },
       {
         threshold: 0,
-        rootMargin: "0px 0px -2% 0px"
+        rootMargin: "120px 0px 180px 0px"
       }
     );
 
-    requestAnimationFrame(() => {
-      targets.forEach((node) => observer.observe(node));
+    targets.forEach((node) => {
+      if (!node.classList.contains("is-revealed")) {
+        observer.observe(node);
+      }
     });
   }
 

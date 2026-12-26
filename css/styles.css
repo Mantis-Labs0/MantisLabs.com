@@ -1435,9 +1435,78 @@ main#anatomy-scroll {
     display: none;
   }
 
-  .scroll-cue {
+  /* Eliminate expensive mobile backdrop-filter blur passes over the live WebGL2 canvas */
+  .scroll-cue,
+  .splash-bottom-blur,
+  .splash-enter-btn,
+  .reload-toast {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
+  }
+
+  .splash-bottom-blur {
+    background: linear-gradient(
+      to bottom,
+      rgba(10, 12, 10, 0) 0%,
+      rgba(10, 12, 10, 0.72) 42%,
+      rgba(10, 12, 10, 0.94) 76%,
+      rgba(10, 12, 10, 0.99) 100%
+    );
+  }
+
+  .splash-enter-btn {
+    background: rgba(12, 18, 14, 0.86);
+  }
+
+  /* Lightweight mobile text rendering: avoid heavy per-glyph -webkit-text-stroke repaints on body copy */
+  .hero-title,
+  .section-heading,
+  .project-name,
+  .metric-val {
+    -webkit-text-stroke: 1.5px var(--letter-border);
+  }
+
+  .hero-tagline,
+  .section-copy,
+  .cap-title,
+  .project-summary,
+  .team-name,
+  .eyebrow,
+  .hero-meta-chip,
+  .term-card-header,
+  .metric-lbl,
+  .cap-idx,
+  .cap-desc,
+  .project-tag,
+  .project-meta,
+  .team-badge,
+  .team-role,
+  .team-bio,
+  .field-label,
+  .field-input,
+  .field-textarea,
+  .field-select,
+  .submit-btn,
+  .terminal-output {
+    -webkit-text-stroke: 0;
+  }
+
+  /* Faster, lighter Gaussian blur roll on mobile GPUs */
+  .theme-blur-wave {
+    filter: blur(14px);
+    height: 36vh;
+  }
+
+  html.theme-rolling::view-transition-old(root) {
+    animation-duration: 560ms;
+  }
+
+  html.theme-rolling::view-transition-new(root) {
+    animation-duration: 560ms;
+  }
+
+  ::view-transition-new(theme-blur-wave) {
+    animation-duration: 560ms;
   }
 
   .chrome-bar {
@@ -1487,11 +1556,11 @@ main#anatomy-scroll {
     height: 7px;
   }
 
-  /* Mobile-only stage: top ~44svh showcases the mantis cleanly, bottom holds crisp readable copy */
+  /* Balanced mobile stage: showcases mantis cleanly above copy without long empty scroll gaps */
   .specimen-section {
-    min-height: 100svh;
+    min-height: 92svh;
     align-items: flex-end;
-    padding: 44svh 28px 56px 16px;
+    padding: 34svh 24px 44px 14px;
   }
 
   .align-right,
@@ -1501,9 +1570,9 @@ main#anatomy-scroll {
 
   /* Mobile Hero: anchored cleanly in lower half below the full praying mantis showcase */
   #hero {
-    min-height: 100svh;
+    min-height: 96svh;
     align-items: flex-end;
-    padding: 48svh 26px 64px 16px;
+    padding: 40svh 24px 52px 14px;
   }
 
   #hero .section-inner {
@@ -1637,8 +1706,8 @@ main#anatomy-scroll {
 
   /* Mobile Abdomen / Team & Contact */
   #abdomen {
-    padding-top: 42svh;
-    padding-bottom: max(56px, env(safe-area-inset-bottom));
+    padding-top: 30svh;
+    padding-bottom: max(48px, env(safe-area-inset-bottom));
   }
 
   .abdomen-grid {
@@ -2396,11 +2465,11 @@ html.light-mode #abdomen .term-card-footer {
 /* Narrow phone polish (360px–390px) */
 @media (max-width: 390px) {
   .specimen-section {
-    padding: 42svh 22px 48px 12px;
+    padding: 32svh 20px 40px 12px;
   }
 
   #hero {
-    padding: 46svh 20px 54px 12px;
+    padding: 38svh 18px 46px 12px;
   }
 
   .hero-block,
@@ -2600,11 +2669,10 @@ body.is-reloading main#anatomy-scroll {
 
 :where(html.wipe-ready) .wipe-reveal {
   --wipe-delay: 0ms;
-  --wipe-shift: -24px;
+  --wipe-shift: -20px;
   opacity: 0;
   transform: translate3d(var(--wipe-shift), 0, 0);
   clip-path: polygon(-10% -18%, -10% -18%, -24% 118%, -24% 118%);
-  will-change: clip-path, transform, opacity;
   transition: none;
 }
 
@@ -2612,20 +2680,19 @@ body.is-reloading main#anatomy-scroll {
   opacity: 1;
   transform: translate3d(0, 0, 0);
   clip-path: polygon(-10% -18%, 122% -18%, 108% 118%, -24% 118%);
-  will-change: auto;
   transition:
-    clip-path 0.64s cubic-bezier(0.22, 1, 0.36, 1) var(--wipe-delay),
-    transform 0.64s cubic-bezier(0.22, 1, 0.36, 1) var(--wipe-delay),
-    opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1) var(--wipe-delay);
+    clip-path 0.48s cubic-bezier(0.22, 1, 0.36, 1) var(--wipe-delay),
+    transform 0.48s cubic-bezier(0.22, 1, 0.36, 1) var(--wipe-delay),
+    opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1) var(--wipe-delay);
 }
 
-/* Crisp staggered rhythm across heading -> copy -> grid/card siblings */
+/* Crisp, snappy staggered rhythm across heading -> copy -> grid/card siblings */
 .wipe-d0 { --wipe-delay: 0ms; }
-.wipe-d1 { --wipe-delay: 75ms; }
-.wipe-d2 { --wipe-delay: 150ms; }
-.wipe-d3 { --wipe-delay: 225ms; }
-.wipe-d4 { --wipe-delay: 300ms; }
-.wipe-d5 { --wipe-delay: 375ms; }
+.wipe-d1 { --wipe-delay: 35ms; }
+.wipe-d2 { --wipe-delay: 70ms; }
+.wipe-d3 { --wipe-delay: 105ms; }
+.wipe-d4 { --wipe-delay: 140ms; }
+.wipe-d5 { --wipe-delay: 175ms; }
 
 /* Keep interactive card hover lifts instantaneous once revealed */
 :where(html.wipe-ready) .cap-item.wipe-reveal.is-revealed:hover,
@@ -2644,31 +2711,33 @@ body.is-reloading main#anatomy-scroll {
     transform 180ms ease 0ms;
 }
 
+/* Mobile: pure GPU-compositor transform + opacity sweep (zero clip-path CPU repaints, instant readability) */
 @media (max-width: 768px) {
   :where(html.wipe-ready) .wipe-reveal {
-    --wipe-shift: -16px;
+    --wipe-shift: -14px;
+    clip-path: none;
   }
 
   :where(html.wipe-ready) .wipe-reveal.is-revealed {
+    clip-path: none;
     transition:
-      clip-path 0.56s cubic-bezier(0.22, 1, 0.36, 1) var(--wipe-delay),
-      transform 0.56s cubic-bezier(0.22, 1, 0.36, 1) var(--wipe-delay),
-      opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1) var(--wipe-delay);
+      transform 0.30s cubic-bezier(0.22, 1, 0.36, 1) var(--wipe-delay),
+      opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1) var(--wipe-delay);
   }
 
-  .wipe-d1 { --wipe-delay: 50ms; }
-  .wipe-d2 { --wipe-delay: 100ms; }
-  .wipe-d3 { --wipe-delay: 150ms; }
-  .wipe-d4 { --wipe-delay: 200ms; }
-  .wipe-d5 { --wipe-delay: 250ms; }
+  .wipe-d1 { --wipe-delay: 20ms; }
+  .wipe-d2 { --wipe-delay: 40ms; }
+  .wipe-d3 { --wipe-delay: 60ms; }
+  .wipe-d4 { --wipe-delay: 80ms; }
+  .wipe-d5 { --wipe-delay: 100ms; }
 }
 
 @media (max-width: 480px) {
-  .wipe-d1 { --wipe-delay: 40ms; }
-  .wipe-d2 { --wipe-delay: 80ms; }
-  .wipe-d3 { --wipe-delay: 120ms; }
-  .wipe-d4 { --wipe-delay: 160ms; }
-  .wipe-d5 { --wipe-delay: 200ms; }
+  .wipe-d1 { --wipe-delay: 15ms; }
+  .wipe-d2 { --wipe-delay: 30ms; }
+  .wipe-d3 { --wipe-delay: 45ms; }
+  .wipe-d4 { --wipe-delay: 60ms; }
+  .wipe-d5 { --wipe-delay: 75ms; }
 }
 
 @media (prefers-reduced-motion: reduce) {

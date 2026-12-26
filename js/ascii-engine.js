@@ -628,7 +628,7 @@
       this.vw = window.innerWidth;
       this.vh = window.innerHeight;
       this.isTouchDevice = Boolean(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
-      this.isMobile = this.vw < 640 || this.isTouchDevice;
+      this.isMobile = this.vw <= 768 || this.isTouchDevice;
       this.dpr = this.computeTargetDpr();
       this.lastResizeW = this.vw;
       this.lastResizeH = this.vh;
@@ -837,20 +837,21 @@
 
     getGridGeometry() {
       const isPortraitMobile = this.vw <= 768 && this.vh > this.vw;
-      const isMobile = this.vw < 640;
-      const isTablet = this.vw >= 640 && this.vw < 960;
-      const isMedium = this.vw >= 960 && this.vw < 1200;
+      const isMobile = this.vw <= 768;
+      const isTablet = this.vw > 768 && this.vw < 1024;
+      const isMedium = this.vw >= 1024 && this.vw < 1200;
 
       const charAspect = 1.56;
       const tierScale = this.perfTier === "low" ? 0.72 : this.perfTier === "mid" ? 0.88 : 1.0;
 
       if (isPortraitMobile) {
         if (this.usingMobileVerticalImages) {
-          // Dedicated vertical (9:16) mobile imagery fills portrait canvas dramatically
-          const cols = this.vw < 420 ? 96 : 112;
-          const maxParticles = Math.round((this.vw < 420 ? 6400 : 7800) * tierScale);
+          // Dedicated vertical (9:16) mobile imagery tuned for locked 60/120Hz mobile GPUs
+          // Foreground mantis stays 100% prioritized while trimming low-contrast background dust
+          const cols = this.vw < 420 ? 86 : 98;
+          const maxParticles = Math.round((this.vw < 420 ? 4400 : 5400) * tierScale);
           const imgAspect = 16 / 9;
-          const rows = Math.max(64, Math.round((cols * imgAspect) / charAspect));
+          const rows = Math.max(58, Math.round((cols * imgAspect) / charAspect));
           const usableW = this.vw * 0.98;
           const usableH = this.vh * 0.92;
           const cellW = Math.min(usableW / cols, usableH / (rows * charAspect));
@@ -858,13 +859,13 @@
           return { cols, rows, cellW, cellH, maxParticles, isMobile: true, isPortraitMobile: true };
         }
 
-        const cols = this.vw < 420 ? 104 : 118;
-        const maxParticles = Math.round((this.vw < 420 ? 6000 : 7200) * tierScale);
+        const cols = this.vw < 420 ? 90 : 104;
+        const maxParticles = Math.round((this.vw < 420 ? 4200 : 5000) * tierScale);
         // Smart upper-stage framing fallback for 16:9 images on portrait mobile
         const stageAspect = 0.78;
-        const rows = Math.max(42, Math.round((cols * stageAspect) / charAspect));
+        const rows = Math.max(40, Math.round((cols * stageAspect) / charAspect));
         const usableW = this.vw * 0.97;
-        const usableH = this.vh * 0.44;
+        const usableH = this.vh * 0.42;
         const cellW = Math.min(usableW / cols, usableH / (rows * charAspect));
         const cellH = cellW * charAspect;
         return { cols, rows, cellW, cellH, maxParticles, isMobile: true, isPortraitMobile: true };
@@ -922,8 +923,8 @@
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
-      this.tileCssW = geom.cellW * (geom.isMobile ? 1.34 : 1.48);
-      this.tileCssH = geom.cellH * (geom.isMobile ? 1.28 : 1.38);
+      this.tileCssW = geom.cellW * (geom.isMobile ? 1.24 : 1.48);
+      this.tileCssH = geom.cellH * (geom.isMobile ? 1.20 : 1.38);
     }
 
     sampleImageToFrame(img, meta, geom) {
@@ -1212,7 +1213,7 @@
 
       const isBigScreen = !geom.isMobile && this.vw >= 1024;
       const tierScale = this.perfTier === "low" ? 0.72 : this.perfTier === "mid" ? 0.88 : 1.0;
-      const maxParticles = Math.round((geom.isMobile ? 6400 : (isBigScreen ? 16500 : 14500)) * tierScale);
+      const maxParticles = Math.round((geom.isMobile ? 4400 : (isBigScreen ? 16500 : 14500)) * tierScale);
       const targetH = this.vh * (geom.isMobile ? 0.78 : (isBigScreen ? 0.93 : 0.84));
       const targetW = Math.min(this.vw * 0.92, targetH / imgAspect);
       const finalH = targetW * imgAspect;
@@ -1534,7 +1535,7 @@
       this.vw = window.innerWidth;
       this.vh = window.innerHeight;
       this.isTouchDevice = Boolean(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
-      this.isMobile = this.vw < 640 || this.isTouchDevice;
+      this.isMobile = this.vw <= 768 || this.isTouchDevice;
       this.dpr = this.computeTargetDpr();
       this.lastResizeW = this.vw;
       this.lastResizeH = this.vh;
@@ -1739,7 +1740,8 @@
       this.lastNow = now;
 
       // Critically-damped 2nd-order spring for ultra-smooth 120Hz+ scroll follow
-      const stiffness = 120;
+      // Tighter response on mobile so fast thumb flings track with zero trailing lag
+      const stiffness = this.isMobile ? 165 : 120;
       const damping = 2 * Math.sqrt(stiffness);
       const disp = this.targetProgress - this.currentProgress;
       const accel = disp * stiffness - this.progressVel * damping;

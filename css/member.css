@@ -1297,27 +1297,44 @@ html.light-mode .switcher-pill.is-active {
 :where(html.member-wipe-ready) .member-reveal {
   --m-delay: 0ms;
   opacity: 0;
-  transform: translate3d(-18px, 0, 0);
+  transform: translate3d(-16px, 0, 0);
   clip-path: polygon(-8% -12%, -8% -12%, -18% 112%, -18% 112%);
-  will-change: clip-path, transform, opacity;
 }
 
 :where(html.member-wipe-ready) .member-reveal.is-revealed {
   opacity: 1;
   transform: translate3d(0, 0, 0);
   clip-path: polygon(-8% -12%, 118% -12%, 108% 112%, -18% 112%);
-  will-change: auto;
   transition:
-    clip-path 0.56s cubic-bezier(0.22, 1, 0.36, 1) var(--m-delay),
-    transform 0.56s cubic-bezier(0.22, 1, 0.36, 1) var(--m-delay),
-    opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1) var(--m-delay);
+    clip-path 0.42s cubic-bezier(0.22, 1, 0.36, 1) var(--m-delay),
+    transform 0.42s cubic-bezier(0.22, 1, 0.36, 1) var(--m-delay),
+    opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1) var(--m-delay);
 }
 
 .m-d0 { --m-delay: 0ms; }
-.m-d1 { --m-delay: 55ms; }
-.m-d2 { --m-delay: 110ms; }
-.m-d3 { --m-delay: 165ms; }
-.m-d4 { --m-delay: 220ms; }
+.m-d1 { --m-delay: 30ms; }
+.m-d2 { --m-delay: 60ms; }
+.m-d3 { --m-delay: 90ms; }
+.m-d4 { --m-delay: 120ms; }
+
+@media (max-width: 768px) {
+  .theme-blur-wave {
+    filter: blur(14px);
+    height: 36vh;
+  }
+
+  :where(html.member-wipe-ready) .member-reveal {
+    transform: translate3d(-12px, 0, 0);
+    clip-path: none;
+  }
+
+  :where(html.member-wipe-ready) .member-reveal.is-revealed {
+    clip-path: none;
+    transition:
+      transform 0.28s cubic-bezier(0.22, 1, 0.36, 1) var(--m-delay),
+      opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1) var(--m-delay);
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .status-dot,

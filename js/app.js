@@ -212,8 +212,16 @@
       return Math.max(0, Math.min(maxY, ideal));
     }
 
+    function isMobileScrollViewport() {
+      return (
+        (window.innerWidth || document.documentElement.clientWidth || 1280) <= 768 ||
+        Boolean(window.matchMedia && window.matchMedia("(pointer: coarse)").matches)
+      );
+    }
+
     function evaluateSnap() {
-      if (pointerDown || glider.isActive()) return;
+      // Never fight native OS touch momentum scrolling or tall mobile sections
+      if (isMobileScrollViewport() || pointerDown || glider.isActive()) return;
       const p = engine.targetProgress;
       const nearest = Math.round(p);
       const dist = Math.abs(p - nearest);
@@ -235,7 +243,7 @@
     }
 
     window.addEventListener("scroll", () => {
-      if (glider.isActive()) return;
+      if (isMobileScrollViewport() || glider.isActive()) return;
       const p = engine.targetProgress;
       if (lockedSection !== -1 && Math.abs(p - lockedSection) > 0.22) {
         lockedSection = -1;
@@ -405,73 +413,94 @@
       return;
     }
 
-    const RESET_MARGIN = 48;
+    const isCompactViewport = () => (window.innerWidth || document.documentElement.clientWidth || 1280) <= 768;
+    const RESET_MARGIN = 180;
 
     function syncVisibleNodes() {
       const vh = window.innerHeight || document.documentElement.clientHeight || 900;
-      const revealBottom = vh * 0.99;
+      const compact = isCompactViewport();
+      const lookaheadBottom = compact ? 260 : 140;
+      const lookaheadTop = compact ? 160 : 90;
       nodes.forEach((node) => {
         const rect = node.getBoundingClientRect();
-        if (rect.bottom > 0 && rect.top < revealBottom) {
+        if (rect.bottom > -lookaheadTop && rect.top < vh + lookaheadBottom) {
           node.classList.add("is-revealed");
-        } else if (rect.bottom < -RESET_MARGIN || rect.top > vh + RESET_MARGIN) {
+        } else if (rect.bottom < -RESET_MARGIN || rect.top > vh + RESET_MARGIN + lookaheadBottom) {
           node.classList.remove("is-revealed");
         }
       });
     }
 
-    // Mark elements already inside the initial viewport BEFORE activating hidden wipe styles
+    // Mark elements already inside or near the initial viewport BEFORE activating hidden wipe styles
     syncVisibleNodes();
     document.documentElement.classList.add("wipe-ready");
 
-    // Reveal observer: threshold 0 ensures tall cards & short mobile/split-screen viewports never get stuck
-    const revealObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-revealed");
-          }
-        });
-      },
-      {
-        threshold: 0,
-        rootMargin: "0px 0px -2% 0px"
-      }
-    );
+    let activeCompact = isCompactViewport();
+    let revealObserver = null;
+    let resetObserver = null;
 
-    // Reset observer: cleanly un-reveals only once completely outside viewport + 48px hysteresis margin
-    const resetObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (!entry.isIntersecting) {
-            entry.target.classList.remove("is-revealed");
-          }
-        });
-      },
-      {
-        threshold: 0,
-        rootMargin: "48px 0px 48px 0px"
-      }
-    );
+    function bindRevealObservers() {
+      if (revealObserver) revealObserver.disconnect();
+      if (resetObserver) resetObserver.disconnect();
+      activeCompact = isCompactViewport();
 
-    nodes.forEach((node) => {
-      revealObserver.observe(node);
-      resetObserver.observe(node);
-    });
+      // Pre-emptive reveal observer: generous positive bottom margin triggers reveal BEFORE
+      // text enters screen so headings and cards are already sweeping into view (zero late lag!)
+      const revealMargin = activeCompact ? "160px 0px 260px 0px" : "90px 0px 140px 0px";
+      revealObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-revealed");
+            }
+          });
+        },
+        {
+          threshold: 0,
+          rootMargin: revealMargin
+        }
+      );
 
-    // Safety sweep across resize, orientation change, late load shifts, and fast scroll flings
+      // Reset observer: only un-reveals once well outside the viewport (wide hysteresis band)
+      const resetMargin = activeCompact ? "200px 0px 300px 0px" : "140px 0px 200px 0px";
+      resetObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (!entry.isIntersecting) {
+              entry.target.classList.remove("is-revealed");
+            }
+          });
+        },
+        {
+          threshold: 0,
+          rootMargin: resetMargin
+        }
+      );
+
+      nodes.forEach((node) => {
+        revealObserver.observe(node);
+        resetObserver.observe(node);
+      });
+    }
+
+    bindRevealObservers();
+
+    // Lightweight rAF-coalesced safety sweep on resize/orientation/post-scroll settle
     let sweepTimer = null;
-    function scheduleSweep(delay) {
+    function scheduleSweep(delay, checkBreakpoint) {
       clearTimeout(sweepTimer);
       sweepTimer = setTimeout(() => {
+        if (checkBreakpoint && isCompactViewport() !== activeCompact) {
+          bindRevealObservers();
+        }
         requestAnimationFrame(syncVisibleNodes);
       }, delay);
     }
 
-    window.addEventListener("load", () => scheduleSweep(40), { once: true });
-    window.addEventListener("resize", () => scheduleSweep(120), { passive: true });
-    window.addEventListener("orientationchange", () => scheduleSweep(160), { passive: true });
-    window.addEventListener("scroll", () => scheduleSweep(240), { passive: true });
+    window.addEventListener("load", () => scheduleSweep(40, false), { once: true });
+    window.addEventListener("resize", () => scheduleSweep(100, true), { passive: true });
+    window.addEventListener("orientationchange", () => scheduleSweep(120, true), { passive: true });
+    window.addEventListener("scroll", () => scheduleSweep(160, false), { passive: true });
   }
 
   document.addEventListener("DOMContentLoaded", async () => {
